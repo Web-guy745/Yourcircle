@@ -11,7 +11,8 @@ import {
 } from './lib/logic.js';
 import { makeCommitment, verifyCommitment, generateCircleKey, randomId, base64UrlEncode, base64UrlDecode } from './lib/crypto.js';
 import { createIdentity, createPasskeyIdentity, validatePayAddress } from './lib/anoma.js';
-import { syncCircle, createRemoteInvite, redeemRemoteInvite } from './lib/supabaseSync.js';
+import { syncCircleCloudflare, createCloudflareInvite } from './lib/cloudflareSync.js';
+const DEFAULT_SYNC_BASE = 'https://yourcircle.favouralagbala9.workers.dev';
 
 const STORE_KEY = 'your-circle-v1';
 const app = document.querySelector('#app');
@@ -87,7 +88,7 @@ function seedState() {
     ],
     activeCircleId: 'demo-sunday-table',
     circleKeys: {},
-    supabase: { url: '', publishableKey: '' },
+    syncBase: DEFAULT_SYNC_BASE,
   };
 }
 
@@ -104,7 +105,7 @@ let joinPayload = readJoinPayload();
 function loadState() {
   try {
     const raw = localStorage.getItem(STORE_KEY);
-    if (raw) return { ...seedState(), ...JSON.parse(raw) };
+    if (raw) { const parsed = JSON.parse(raw); return { ...seedState(), ...parsed, syncBase: parsed.syncBase || DEFAULT_SYNC_BASE }; }
   } catch { /* fall through to seed */ }
   return seedState();
 }
@@ -307,7 +308,7 @@ function homeHtml() {
       <section class="section">
         <div class="section-head">
           <h2>Your circles</h2>
-          <p>${state.supabase.url ? 'Encrypted sync configured.' : 'Local mode. Add Supabase in Sync to share across phones.'}</p>
+          <p>${state.syncBase ? 'Encrypted Cloudflare sync ready.' : 'Local mode. Add a sync server in Sync to share across phones.'}</p>
         </div>
         <div class="circle-list">
           ${state.circles.map((c) => `
@@ -514,16 +515,14 @@ function settingsHtml() {
     <main class="page narrow">
       <p class="eyebrow">Encrypted sync</p>
       <h1>Sync across phones</h1>
-      <p class="lede small">Optional free Supabase backend. Circle content is encrypted on this device before upload; the server stores ciphertext plus anonymous membership and timing metadata.</p>
+      <p class="lede small">Free Cloudflare backend. Circle content is encrypted on this device before upload; the server stores ciphertext plus anonymous membership and timing metadata.</p>
       <section class="panel">
-        <form data-form="supabase-settings" class="stack-form">
-          <label for="supabase-url">Supabase project URL</label>
-          <input id="supabase-url" name="url" value="${esc(state.supabase.url)}" placeholder="https://your-project.supabase.co" inputmode="url" />
-          <label for="supabase-key">Publishable key (safe to share)</label>
-          <input id="supabase-key" name="publishableKey" value="${esc(state.supabase.publishableKey)}" placeholder="sb_publishable_…" autocomplete="off" />
-          <p class="hint">Never paste the secret/service key or database password here. Run <code>supabase/schema.sql</code> in your project and enable anonymous sign-in first.</p>
+        <form data-form="sync-settings" class="stack-form">
+          <label for="sync-base">Sync server URL</label>
+          <input id="sync-base" name="base" value="${esc(state.syncBase || '')}" placeholder="https://yourcircle.example.workers.dev" inputmode="url" />
+          <p class="hint">Free Cloudflare Worker + D1 backend. It stores ciphertext only and cannot read names, amounts or messages.</p>
           <div class="row-actions">
-            <button class="btn secondary" type="submit">Save sync settings</button>
+            <button class="btn secondary" type="submit">Save sync server</button>
             <button class="btn primary" type="button" data-action="sync-now" ${busy ? 'disabled' : ''}>${busy === 'sync' ? 'Syncing…' : `Sync ${esc(circle.name)} now`}</button>
           </div>
           <p class="hint" role="status">${circle.remoteId ? `This circle is linked to encrypted sync (${esc(circle.remoteId.slice(0, 8))}…).` : 'This circle is local only until first sync.'}${circle.demo ? ' Demo circles stay local; create your own circle to sync it.' : ''}</p>
@@ -783,9 +782,9 @@ document.addEventListener('click', async (e) => {
   }
   else if (action === 'copy-invite' || action === 'share-invite') {
     let link = inviteLinkFor(circle);
-    if (circle.remoteId && state.supabase.url && state.supabase.publishableKey) {
+    if (circle.remoteId && state.syncBase) {
       try {
-        const invite = await createRemoteInvite({ url: state.supabase.url, publishableKey: state.supabase.publishableKey, remoteCircleId: circle.remoteId });
+        const invite = await createCloudflareInvite({ base: state.syncBase, remoteCircleId: circle.remoteId });
         link = inviteLinkFor(circle, { inviteToken: invite.token });
       } catch { /* local link still works for the demo */ }
     }
@@ -850,13 +849,13 @@ document.addEventListener('click', async (e) => {
     showToast('Demo data reset.');
   }
   else if (action === 'sync-now') {
-    if (!state.supabase.url || !state.supabase.publishableKey) { showToast('Save your Supabase URL and publishable key first.'); return; }
+    if (!state.syncBase) { showToast('Save a sync server URL first.'); return; }
     if (circle.demo) { showToast('Demo circles stay local. Create your own circle to sync it.'); return; }
     busy = 'sync'; render();
     try {
       if (!state.circleKeys[circle.id]) state.circleKeys[circle.id] = await generateCircleKey();
-      const result = await syncCircle({
-        url: state.supabase.url, publishableKey: state.supabase.publishableKey,
+      const result = await syncCircleCloudflare({
+        base: state.syncBase,
         circle, circleKey: state.circleKeys[circle.id],
         identityName: state.identity.name, payAddress: state.identity.payAddress,
       });
@@ -865,7 +864,7 @@ document.addEventListener('click', async (e) => {
       saveState();
       showToast('Encrypted sync complete 🔐');
     } catch (error) {
-      showToast(`Sync failed: ${error.message || 'check schema, anonymous sign-in and keys.'}`);
+      showToast(`Sync failed: ${error.message || 'check the sync server URL.'}`);
     } finally { busy = ''; render(); }
   }
 });
@@ -900,10 +899,9 @@ document.addEventListener('submit', async (e) => {
     const name = String(data.get('name') || '').trim();
     if (name) { circle.members.push({ id: randomId(), name }); saveState(); showToast(`${name} added. Send them an invite link.`); }
   }
-  else if (form.dataset.form === 'supabase-settings') {
-    state.supabase.url = String(data.get('url') || '').trim();
-    state.supabase.publishableKey = String(data.get('publishableKey') || '').trim();
-    saveState(); showToast('Sync settings saved.');
+  else if (form.dataset.form === 'sync-settings') {
+    state.syncBase = String(data.get('base') || '').trim().replace(/\/$/, '');
+    saveState(); showToast('Sync server saved.');
   }
   else if (form.dataset.form === 'validate-address') {
     const resultEl = document.querySelector('#validate-result');

@@ -1,0 +1,18 @@
+name = "yourcircle"
+main = "worker/index.js"
+compatibility_date = "2026-12-30"
+
+# Frontend static assets (vite build output) served by the same Worker.
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+
+# Encrypted-sync database. Create with:
+#   npx wrangler d1 create yourcircle
+# then paste the returned database_id below and run:
+#   npx wrangler d1 execute yourcircle --remote --file=cloudflare/schema.sql
+[[d1_databases]]
+binding = "DB"
+database_name = "yourcircle"
+database_id = "99e72e34-f984-4fc0-8a00-840bef7f0b6e"

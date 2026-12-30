@@ -12,7 +12,7 @@ npm run build   # production build to dist/
 ```
 
 ## Real vs simulated (honest labelling)
-- ✅ Real: Anoma App SDK keyring creation, Pay Address generation/validation, split/weighted/netting/rotation math, AES-GCM circle encryption, SHA-256 commitment receipts with verification, optional encrypted Supabase sync (schema in `../supabase/schema.sql`).
+- ✅ Real: Anoma App SDK keyring creation, Pay Address generation/validation, split/weighted/netting/rotation math, AES-GCM circle encryption, SHA-256 commitment receipts with verification, encrypted Cloudflare Workers + D1 sync (worker in `worker/`, schema in `cloudflare/schema.sql`, live API at https://yourcircle.favouralagbala9.workers.dev).
 - 🧪 Simulated: shielded mint → transfer → burn settlement and private balances. Live settlement needs Heliax backend credentials. No funds move and no fake transaction hashes are shown.
 - 🔐 Backend, when configured, stores ciphertext plus anonymous account IDs, membership and timestamps. Names, amounts and messages are encrypted on-device; Anoma private keys never leave the device. Circle keys travel only inside invite-link fragments.
 
