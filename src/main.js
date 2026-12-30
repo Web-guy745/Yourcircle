@@ -251,7 +251,6 @@ function headerHtml() {
     ['circle', 'My circle'],
     ['identity', 'Identity'],
     ['receipts', 'Receipts'],
-    ['settings', 'Sync'],
   ];
   return `
     <header class="topbar">
@@ -308,7 +307,7 @@ function homeHtml() {
       <section class="section">
         <div class="section-head">
           <h2>Your circles</h2>
-          <p>${state.syncBase ? 'Encrypted Cloudflare sync ready.' : 'Local mode. Add a sync server in Sync to share across phones.'}</p>
+          <p>${state.syncBase ? 'Encrypted Cloudflare sync ready.' : 'Local mode.'}</p>
         </div>
         <div class="circle-list">
           ${state.circles.map((c) => `
@@ -642,7 +641,7 @@ const TOUR = [
   { view: 'circle', composer: 'split', text: 'Every action opens the Audience Mirror before confirming. Tap Stranger, Circle, Recipient and Our backend to see exactly who sees what.' },
   { view: 'identity', text: 'Identity is real: create a Pay Address with the official Anoma SDK, locally. Private keys never leave the device.' },
   { view: 'receipts', text: 'Receipts are commitment receipts, labelled honestly. They prove revealed fields match, never claimed as zero-knowledge proofs.' },
-  { view: 'settings', text: 'Sync is encrypted on-device before upload. Settlement is simulated and labelled until Heliax credentials are available. That is the tour.' },
+  { view: 'home', text: 'Sync is encrypted on-device before upload, quietly in the background. Settlement is simulated and labelled until Heliax credentials are available. That is the tour.' },
 ];
 function tourHtml() {
   if (tourStep < 0) return '';
