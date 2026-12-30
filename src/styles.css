@@ -251,3 +251,13 @@ body{background:#fdfaff}
 .mock-hero{padding-top:20px}
 .peek-crew{margin-bottom:-4px}
 @media(max-height:760px){.composer-mascot{width:104px}.composer-title-input{font-size:27px}.composer-amount-wrap{font-size:32px}}
+
+/* Dark mode toggle, same circle-button language as the bell */
+.theme-btn{width:46px;height:46px;border-radius:50%;border:2px solid var(--border);background:var(--card);color:var(--deep);display:grid;place-items:center;transition:transform .25s var(--spring),background .35s,color .35s}
+.theme-btn:active{transform:scale(.9) rotate(-14deg)}
+.theme-btn.on-purple{background:#fff;border-color:#fff}
+[data-theme="dark"] .theme-btn{background:#2a0a52;color:#ffd166;border-color:#3d1470}
+[data-theme="dark"] .theme-btn.on-purple{background:#2a0a52}
+.hero-top-actions{display:flex;gap:9px;align-items:center}
+.page-top{display:flex;justify-content:space-between;align-items:center;padding:4px 2px 14px}
+[data-theme="dark"] .pill-btn.lavender{color:var(--deep)}

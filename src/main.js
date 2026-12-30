@@ -59,6 +59,9 @@ function mascot(color = 'orange', cls = '') {
     </g>
   </svg>`;
 }
+
+const themeToggle = (cls = '') => `<button class="theme-btn ${cls}" data-action="toggle-theme" aria-label="Toggle dark mode" title="Dark mode">${icon(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon', 21)}</button>`;
+const pageTop = () => `<div class="page-top"><span class="composer-brand">Y<b>O</b>URCIRCLE</span>${themeToggle()}</div>`;
 const peekCrew = (cls='') => `<div class="peek-crew ${cls}" aria-hidden="true">${mascot('orange','m1')}${mascot('white','m2')}${mascot('green','m3')}</div>`;
 
 const DEFAULT_SYNC_BASE = 'https://yourcircle.yourcirclefun.workers.dev';
@@ -318,7 +321,7 @@ function homeHtml() {
   return `
     <main class="page">
       <section class="mock-hero">
-        <div class="mock-hero-top"><p class="mock-hero-brand">Y<b>O</b>URCIRCLE</p><span class="bell-btn" aria-hidden="true">${icon('bell',21)}<i></i></span></div>
+        <div class="mock-hero-top"><p class="mock-hero-brand">Y<b>O</b>URCIRCLE</p><span class="hero-top-actions">${themeToggle('on-purple')}<span class="bell-btn" aria-hidden="true">${icon('bell',21)}<i></i></span></span></div>
         <h1>YOUR PEOPLE.<br />YOUR MONEY.</h1>
         ${peekCrew()}
       </section>
@@ -443,7 +446,7 @@ function circleHtml() {
   const debts = debtsFromEvents(circle.events);
   const netted = netDebts(debts);
   return `
-    <main class="page">
+    <main class="page">${pageTop()}
       <section class="circle-hero mock-circle-hero">${mascot('green','hero-mascot')}
         <div>
           
@@ -502,7 +505,7 @@ function circleHtml() {
 function identityHtml() {
   const identity = state.identity;
   return `
-    <main class="page narrow">
+    <main class="page narrow">${pageTop()}
       ${mascot('white','page-mascot')}<h1 class="page-title">Your Pay Address</h1>
       <p class="lede small">Made on your phone. Your keys never leave it.</p>
       <section class="panel">
@@ -538,7 +541,7 @@ function receiptsHtml() {
   const circle = activeCircle();
   const receipts = circle.events.filter((e) => e.commitment);
   return `
-    <main class="page narrow">
+    <main class="page narrow">${pageTop()}
       ${peekCrew('small-crew')}<h1 class="page-title">Receipts</h1>
       <p class="lede small">Proof of what you choose to show. Nothing more.</p>
       ${receipts.length ? receipts.map((event) => {
@@ -641,8 +644,8 @@ function composerHtml() {
   const current = views[composer.audience] || views.stranger;
   return `<div class="modal-backdrop" data-action="close-composer-backdrop">
     <div class="modal composer-modal" role="dialog" aria-modal="true" aria-label="${esc(meta.label)}">
-      <div class="composer-top"><span class="composer-brand">Y<b>O</b>URCIRCLE</span>
-      <button class="close-btn" data-action="close-composer" aria-label="Close">${icon('check',0) ? '' : ''}<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+      <div class="composer-top"><span class="composer-brand">Y<b>O</b>URCIRCLE</span><span class="hero-top-actions">${themeToggle()}
+      <button class="close-btn" data-action="close-composer" aria-label="Close">${icon('check',0) ? '' : ''}<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></span></div>
       <form data-form="composer" class="composer-form">
         ${mascot(color, 'composer-mascot')}
         <input class="composer-title-input" name="title" value="${esc(composer.title || '')}" placeholder="${esc(meta.label)}" aria-label="Title" required />
