@@ -12,7 +12,7 @@ import {
 import { makeCommitment, verifyCommitment, generateCircleKey, randomId, base64UrlEncode, base64UrlDecode } from './lib/crypto.js';
 import { createIdentity, createPasskeyIdentity, validatePayAddress } from './lib/anoma.js';
 import { syncCircleCloudflare, createCloudflareInvite } from './lib/cloudflareSync.js';
-const DEFAULT_SYNC_BASE = 'https://yourcircle.favouralagbala9.workers.dev';
+const DEFAULT_SYNC_BASE = 'https://yourcircle.yourcirclefun.workers.dev';
 
 const STORE_KEY = 'your-circle-v1';
 const app = document.querySelector('#app');
