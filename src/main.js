@@ -246,26 +246,21 @@ function mirrorHtml(kind, draft, circle, audience) {
 
 // ---------- Views ----------
 function headerHtml() {
-  const nav = [
-    ['home', 'Home'],
-    ['circle', 'My circle'],
-    ['identity', 'Identity'],
-    ['receipts', 'Receipts'],
-  ];
+  const item = (key, icon, label, action, extra='') => `<button class="${view === key && !composer ? 'active' : ''}" data-action="${action}" ${extra}><span class="nav-icon" aria-hidden="true">${icon}</span>${label}</button>`;
   return `
     <header class="topbar">
       <button class="brand" data-action="nav" data-view="home" aria-label="Your Circle home">
         <span class="brand-friends" aria-hidden="true"><i class="bf o"></i><i class="bf w"></i><i class="bf g"></i></span>
         <span class="brand-word">Y<b>O</b>URCIRCLE</span>
       </button>
-      <nav class="topnav" aria-label="Primary">
-        ${nav.map(([key, label]) => `<button class="${view === key ? 'active' : ''}" data-action="nav" data-view="${key}">${label}</button>`).join('')}
-      </nav>
-      <button class="theme-toggle" data-action="toggle-theme" aria-label="Toggle dark mode">${document.documentElement.dataset.theme === 'dark' ? '☀️ Light' : '🌙 Dark'}</button>
+      <button class="theme-toggle" data-action="toggle-theme" aria-label="Toggle dark mode">${document.documentElement.dataset.theme === 'dark' ? '☀️' : '🌙'}</button>
       <span class="demo-badge" title="Shielded settlement is simulated in this hackathon build">Demo</span>
     </header>
-    <nav class="bottomnav" aria-label="Primary mobile">
-      ${nav.map(([key, label]) => `<button class="${view === key ? 'active' : ''}" data-action="nav" data-view="${key}">${label}</button>`).join('')}
+    <nav class="bottomnav" aria-label="Primary">
+      ${item('home','⌂','Home','nav','data-view="home"')}
+      <button class="${composer ? 'active' : ''}" data-action="open-composer" data-kind="split"><span class="nav-icon" aria-hidden="true">⇄</span>Split</button>
+      ${item('circle','👥','Circle','nav','data-view="circle"')}
+      ${item('identity','◎','You','nav','data-view="identity"')}
     </nav>`;
 }
 
@@ -273,20 +268,38 @@ function homeHtml() {
   const circle = activeCircle();
   return `
     <main class="page">
-      <section class="hero">
-        <div class="hero-copy">
-          <p class="eyebrow">🔒 Private money for your people · AnomaPay</p>
-          <h1>YOUR PEOPLE.<br />YOUR MONEY.<br /><span class="hero-accent">NOBODY ELSE’S BUSINESS.</span></h1>
-          <p class="lede">Split bills, gift together, save in turns and pay out as a group, without the whole internet watching. Every action shows exactly what a stranger, your circle, the recipient and even our backend can see.</p>
-          <div class="hero-actions">
-            <button class="btn primary" data-action="start-tour">▶ 60-second judge tour</button>
-            <button class="btn secondary" data-action="nav" data-view="circle">Open ${esc(circle.emoji)} ${esc(circle.name)}</button>
-          </div>
-          <p class="honest-line">Real AnomaPay identity and Pay Addresses. Shielded settlement simulated and labelled, no funds move, no fake transaction hashes.</p>
+      <section class="mock-hero">
+        <p class="mock-hero-brand">Y<b>O</b>URCIRCLE</p>
+        <h1>YOUR PEOPLE.<br />YOUR MONEY.</h1>
+        <p class="mock-hero-sub">Nobody else's business. Split, gift, save in turns and pay out, privately.</p>
+        <div class="peek-crew" aria-hidden="true"><div class="blob o"><i></i></div><div class="blob w"><i></i></div><div class="blob g"><i></i></div></div>
+      </section>
+      <section class="mock-sheet">
+        <button class="sheet-circle" data-action="nav" data-view="circle">
+          <span class="avatars" aria-hidden="true">${circle.members.slice(0,4).map((m,i)=>`<i class="av c${i}">${esc(m.name.slice(0,1))}</i>`).join('')}</span>
+          <span class="sheet-circle-main"><strong>${esc(circle.name)}</strong><small>🔒 ${circle.members.length} people · private</small></span>
+          <span class="chev" aria-hidden="true">›</span>
+        </button>
+        <div class="action-pills">
+          <button class="pill-btn orange" data-action="open-composer" data-kind="split">✂ Split</button>
+          <button class="pill-btn green" data-action="open-composer" data-kind="gift">🎁 Gift</button>
+          <button class="pill-btn lavender" data-action="open-composer" data-kind="recurring">▤ Dues</button>
+          <button class="pill-btn outline" data-action="open-composer" data-kind="payout">⊕ Payout</button>
         </div>
-        <div class="hero-card" aria-label="Audience Mirror preview">
-          ${mirrorHtml('split', { title: 'Dinner split', amountCents: 24000 }, circle, 'stranger')}
+        <div class="sheet-progress">
+          <span class="avatars small" aria-hidden="true">${circle.members.slice(0,3).map((m,i)=>`<i class="av c${i}">${esc(m.name.slice(0,1))}</i>`).join('')}</span>
+          <strong>2 of ${circle.members.length} in</strong>
+          <span class="dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="check">✓</i><i></i><i></i></span>
         </div>
+        <div class="progress"><span style="width:50%"></span></div>
+        <div class="hero-actions">
+          <button class="btn primary" data-action="start-tour">▶ 60-second judge tour</button>
+          <button class="btn secondary" data-action="nav" data-view="receipts">Receipts</button>
+        </div>
+        <p class="honest-line">Real AnomaPay identity and Pay Addresses. Shielded settlement simulated and labelled, no funds move, no fake transaction hashes.</p>
+      </section>
+      <section class="section mirror-section">
+        ${mirrorHtml('split', { title: 'Dinner split', amountCents: 24000 }, circle, 'stranger')}
       </section>
 
       <section class="section">
@@ -392,7 +405,7 @@ function circleHtml() {
   const netted = netDebts(debts);
   return `
     <main class="page">
-      <section class="circle-hero">
+      <section class="circle-hero mock-circle-hero"><div class="blob-big green" aria-hidden="true"><i></i></div>
         <div>
           <p class="eyebrow">${circle.demo ? 'Demo circle' : 'Your circle'}${circle.remoteId ? ' · encrypted sync on' : ''}</p>
           <h1>${esc(circle.emoji)} ${esc(circle.name)}</h1>
@@ -408,7 +421,7 @@ function circleHtml() {
         <div class="section-head"><h2>Do something together</h2><p>Every action opens the Audience Mirror before you confirm.</p></div>
         <div class="action-grid">
           ${Object.entries(ACTION_META).map(([kind, meta]) => `
-            <button class="action-card" data-action="open-composer" data-kind="${kind}">
+            <button class="action-card kind-${kind}" data-action="open-composer" data-kind="${kind}">
               <span aria-hidden="true">${meta.emoji}</span><strong>${meta.label}</strong><small>${meta.blurb}</small>
             </button>`).join('')}
         </div>
@@ -592,7 +605,7 @@ function composerHtml() {
   const needsRecipient = ['gift', 'surprise'].includes(composer.kind);
   return `<div class="modal-backdrop" data-action="close-composer-backdrop">
     <div class="modal" role="dialog" aria-modal="true" aria-label="${esc(meta.label)}">
-      <div class="modal-head"><div><p class="eyebrow">${meta.emoji} ${esc(circle.name)}</p><h2>${meta.label}</h2><p class="hint">${meta.blurb}</p></div>
+      <div class="modal-head"><div class="composer-hero"><div class="blob-big ${composer.kind === 'rotation' || composer.kind === 'gift' ? 'green' : 'orange'}" aria-hidden="true"><i></i></div><h2 class="composer-title">${esc((composer.title || meta.label).toUpperCase())}</h2><p class="composer-amount">${draft.amountCents ? formatMoney(draft.amountCents) : '$240'}</p><p class="people-pill">👥 ${circle.members.length} people · ${esc(circle.name)}</p><p class="hint">${meta.blurb}</p></div>
       <button class="close-btn" data-action="close-composer" aria-label="Close">✕</button></div>
       <form data-form="composer" class="stack-form">
         <label>Title<input name="title" value="${esc(composer.title || '')}" placeholder="${esc(meta.label)}" required /></label>
@@ -602,7 +615,7 @@ function composerHtml() {
         ${composer.kind === 'recurring' ? `<label>Frequency<select name="frequency"><option ${composer.frequency === 'weekly' ? 'selected' : ''}>weekly</option><option ${composer.frequency !== 'weekly' ? 'selected' : ''}>monthly</option></select></label><p class="hint">Schedule and reminder only. No automatic debit, ever.</p>` : ''}
         ${composer.kind === 'surprise' ? '<p class="hint">The recipient sees nothing until reveal. Contributions show as aggregate progress only.</p>' : ''}
         <div id="composer-mirror">${mirrorHtml(composer.kind, draft, circle, composer.audience)}</div>
-        <button class="btn primary" type="submit" ${busy ? 'disabled' : ''}>${busy === 'confirm' ? 'Confirming…' : 'Confirm privately'}</button>
+        <button class="btn confirm-btn" type="submit" ${busy ? 'disabled' : ''}>${busy === 'confirm' ? 'Confirming…' : '🔒 Confirm privately'}</button>
         <p class="hint">Demo settlement: simulated shielded transfer, clearly labelled. No funds move.</p>
       </form>
     </div></div>`;
@@ -636,12 +649,11 @@ function createHtml() {
 
 // ---------- Judge tour ----------
 const TOUR = [
-  { view: 'home', text: 'Welcome to YOURCIRCLE. One private circle for splits, gifts, dues and payouts. The Audience Mirror on the right is the whole idea.' },
+  { view: 'home', text: 'Welcome to YOURCIRCLE. One private circle for splits, gifts, dues and payouts. The Audience Mirror below is the whole idea. Sync is encrypted on-device, quietly in the background.' },
   { view: 'circle', text: 'This is Sunday Table, a seeded demo circle. Activity is visible only inside the circle, progress is aggregate: 2 of 5 in, nobody named.' },
   { view: 'circle', composer: 'split', text: 'Every action opens the Audience Mirror before confirming. Tap Stranger, Circle, Recipient and Our backend to see exactly who sees what.' },
   { view: 'identity', text: 'Identity is real: create a Pay Address with the official Anoma SDK, locally. Private keys never leave the device.' },
   { view: 'receipts', text: 'Receipts are commitment receipts, labelled honestly. They prove revealed fields match, never claimed as zero-knowledge proofs.' },
-  { view: 'home', text: 'Sync is encrypted on-device before upload, quietly in the background. Settlement is simulated and labelled until Heliax credentials are available. That is the tour.' },
 ];
 function tourHtml() {
   if (tourStep < 0) return '';
