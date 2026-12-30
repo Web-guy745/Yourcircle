@@ -207,3 +207,47 @@ body{background:#fdfaff}
 .composer-title{text-decoration:none}
 .composer-title:after{content:"";display:block;width:56%;height:6px;border-radius:99px;background:var(--orange);margin:7px auto 0;transform:rotate(-1.2deg)}
 .modal{border-radius:36px}
+
+/* ---- Mascots exact + simple mobile proportions ---- */
+.mascot{display:block;overflow:visible}
+.peek-crew{display:flex;align-items:flex-end;justify-content:center;margin-top:10px}
+.peek-crew .mascot{width:118px;height:auto;margin:0 -14px;animation:mascotBob 2.6s var(--spring) infinite;transform-origin:50% 100%}
+.peek-crew .m2{width:132px;z-index:2;animation-delay:.18s}
+.peek-crew .m3{animation-delay:.36s}
+@keyframes mascotBob{0%,100%{transform:translateY(0) scale(1,1)}35%{transform:translateY(-9px) scale(.98,1.03)}55%{transform:translateY(0) scale(1.03,.96)}75%{transform:translateY(-4px)}}
+.mascot .hand{animation:handGrip 2.6s var(--spring) infinite;transform-origin:58px 116px}
+@keyframes handGrip{0%,100%{transform:rotate(0)}40%{transform:rotate(-5deg)}70%{transform:rotate(3deg)}}
+.mascot .burst{animation:burstPulse 2.6s ease-in-out infinite;transform-origin:90px 70px}
+@keyframes burstPulse{0%,100%{opacity:.55;transform:scale(.96)}50%{opacity:1;transform:scale(1.05)}}
+.hero-mascot,.page-mascot{width:150px;height:auto;margin:0 auto;animation:mascotBob 2.8s var(--spring) infinite}
+.small-crew .mascot{width:82px}.small-crew .m2{width:92px}
+.loader-crew .mascot{width:104px}.loader-crew .m2{width:118px}
+.page-title{text-align:center;font-size:38px;color:var(--deep);margin:6px 0}
+[data-theme="dark"] .page-title{color:#fff}
+.page.narrow .lede{text-align:center}
+.modal-backdrop{place-items:center;padding:10px}
+.composer-modal{width:min(430px,100%);max-height:97dvh;padding:16px 18px 14px;border-radius:32px;overflow-y:auto}
+.composer-top{display:flex;justify-content:space-between;align-items:center}
+.composer-brand{font-family:"Baloo 2";font-weight:800;color:var(--deep);font-size:19px}
+[data-theme="dark"] .composer-brand{color:#fff}
+.composer-brand b{color:var(--orange)}
+.close-btn{display:grid;place-items:center;width:38px;height:38px}
+.composer-form{display:flex;flex-direction:column;align-items:center;gap:7px}
+.composer-mascot{width:132px;height:auto;animation:mascotBob 2.8s var(--spring) infinite;margin-top:2px}
+.composer-title-input{border:0;background:transparent;text-align:center;font-family:"Baloo 2";font-weight:800;font-size:31px;color:var(--deep);text-transform:uppercase;padding:2px 4px;margin:0;width:100%;border-bottom:5px solid var(--orange);border-radius:0}
+[data-theme="dark"] .composer-title-input{color:#fff}
+.composer-amount-wrap{display:flex;align-items:center;justify-content:center;gap:2px;font-family:"Baloo 2";font-weight:800;font-size:38px;color:var(--deep)}
+[data-theme="dark"] .composer-amount-wrap{color:#fff}
+.composer-amount-input{border:0;background:transparent;font:inherit;color:inherit;width:118px;text-align:left;padding:0;margin:0}
+.composer-form .people-pill{margin:0}
+.compact-label{width:100%;display:grid;gap:4px}
+.composer-form select,.composer-form>input{margin:2px 0;padding:12px 14px}
+.simple-mirror{width:100%;padding:15px;border-radius:24px}
+.simple-mirror .segmented{margin:10px 0}
+.simple-mirror .segment{padding:7px 10px;font-size:13px}
+.simple-mirror .mirror-rows>div.mirror-row{padding:11px 13px}
+.confirm-btn{width:100%;padding:16px}
+.hint.center{text-align:center;margin:0;font-size:13px}
+.mock-hero{padding-top:20px}
+.peek-crew{margin-bottom:-4px}
+@media(max-height:760px){.composer-mascot{width:104px}.composer-title-input{font-size:27px}.composer-amount-wrap{font-size:32px}}

@@ -39,6 +39,28 @@ const ICON_PATHS = {
 const icon = (name, size = 20) => `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name] || ''}</svg>`;
 const KIND_ICON = { split: 'scissors', gift: 'gift', recurring: 'list', payout: 'payout', surprise: 'sparkles', rotation: 'refresh' };
 
+
+// Peek Crew mascot, exactly as the mock: dome body, closed happy eyes, gripping hand, burst marks
+const MASCOT_FILL = { orange: '#ff7e01', white: '#ffffff', green: '#03c763' };
+function mascot(color = 'orange', cls = '') {
+  const fill = MASCOT_FILL[color] || MASCOT_FILL.orange;
+  return `<svg class="mascot ${cls}" viewBox="0 0 180 130" aria-hidden="true">
+    <g class="burst" stroke="${fill === '#ffffff' ? '#ff7e01' : fill}" stroke-width="7" stroke-linecap="round">
+      <path d="M14 62 L30 52"/><path d="M18 84 L34 80"/><path d="M26 40 L38 34"/>
+      <path d="M166 62 L150 52"/><path d="M162 84 L146 80"/><path d="M154 40 L142 34"/>
+    </g>
+    <path d="M38 118 C38 58 58 22 90 22 C122 22 142 58 142 118 Z" fill="${fill}" stroke="#5101ab" stroke-width="4" stroke-linejoin="round"/>
+    <path class="eye" d="M62 72 q8 -9 16 0" fill="none" stroke="#5101ab" stroke-width="5" stroke-linecap="round"/>
+    <path class="eye" d="M102 72 q8 -9 16 0" fill="none" stroke="#5101ab" stroke-width="5" stroke-linecap="round"/>
+    <path d="M80 88 q10 9 20 0" fill="none" stroke="#5101ab" stroke-width="5" stroke-linecap="round"/>
+    <g class="hand">
+      <ellipse cx="58" cy="116" rx="20" ry="13" fill="${fill}" stroke="#5101ab" stroke-width="4"/>
+      <path d="M48 108 v10 M58 106 v12 M68 108 v10" stroke="#5101ab" stroke-width="3.5" stroke-linecap="round"/>
+    </g>
+  </svg>`;
+}
+const peekCrew = (cls='') => `<div class="peek-crew ${cls}" aria-hidden="true">${mascot('orange','m1')}${mascot('white','m2')}${mascot('green','m3')}</div>`;
+
 const DEFAULT_SYNC_BASE = 'https://yourcircle.yourcirclefun.workers.dev';
 
 const STORE_KEY = 'your-circle-v1';
@@ -120,8 +142,8 @@ function seedState() {
 }
 
 let state = loadState();
-let view = 'home';
-let composer = null; // { kind, audience }
+let view = new URLSearchParams(location.search).get('view') || 'home';
+let composer = new URLSearchParams(location.search).get('composer') ? { kind: new URLSearchParams(location.search).get('composer'), audience: 'stranger', title: 'Dinner split', amount: '240' } : null;
 let createDraft = null; // { template }
 let tourStep = -1;
 let toast = '';
@@ -298,7 +320,7 @@ function homeHtml() {
       <section class="mock-hero">
         <div class="mock-hero-top"><p class="mock-hero-brand">Y<b>O</b>URCIRCLE</p><span class="bell-btn" aria-hidden="true">${icon('bell',21)}<i></i></span></div>
         <h1>YOUR PEOPLE.<br />YOUR MONEY.</h1>
-        <div class="peek-crew" aria-hidden="true"><div class="blob o"><i></i></div><div class="blob w"><i></i></div><div class="blob g"><i></i></div></div>
+        ${peekCrew()}
       </section>
       <section class="mock-sheet">
         <button class="sheet-circle" data-action="nav" data-view="circle">
@@ -322,16 +344,12 @@ function homeHtml() {
       <section class="section tour-row">
         <button class="btn primary" data-action="start-tour">${icon('play',18)} 60-second judge tour</button>
         <button class="btn secondary" data-action="nav" data-view="receipts">${icon('receipt',18)} Receipts</button>
-        <p class="honest-line">Real AnomaPay identity and Pay Addresses. Shielded settlement simulated and labelled, no funds move, no fake transaction hashes.</p>
+        <p class="honest-line">Demo: settlement is simulated. No funds move.</p>
       </section>
-      <section class="section mirror-section">
-        ${mirrorHtml('split', { title: 'Dinner split', amountCents: 24000 }, circle, 'stranger')}
-      </section>
-
       <section class="section">
         <div class="section-head">
           <h2>Start a circle</h2>
-          <p>Pick a pattern your people already recognise.</p>
+          
         </div>
         <div class="template-grid">
           ${TEMPLATES.map((t) => `
@@ -346,23 +364,18 @@ function homeHtml() {
       <section class="section">
         <div class="section-head">
           <h2>Your circles</h2>
-          <p>${state.syncBase ? 'Encrypted Cloudflare sync ready.' : 'Local mode.'}</p>
+          
         </div>
         <div class="circle-list">
           ${state.circles.map((c) => `
             <button class="circle-row ${c.id === state.activeCircleId ? 'active' : ''}" data-action="open-circle" data-id="${c.id}">
-              <span class="circle-emoji" aria-hidden="true">${esc(c.emoji)}</span>
+              <span class="circle-emoji" aria-hidden="true">${icon('users',24)}</span>
               <span class="circle-row-main"><strong>${esc(c.name)}</strong><small>${c.members.length} members · ${c.events.length} actions${c.demo ? ' · demo' : ''}${c.remoteId ? ' · synced' : ''}</small></span>
-              <span aria-hidden="true">→</span>
+              <span aria-hidden="true">${icon('chevron',22)}</span>
             </button>`).join('')}
         </div>
       </section>
 
-      <section class="section real-sim">
-        <article><h3>✅ Real today</h3><p>Anoma SDK keyrings and Pay Addresses, address validation, split and netting math, encrypted sync design, commitment receipts with verification.</p></article>
-        <article><h3>🧪 Simulated, labelled</h3><p>Shielded mint → transfer → burn settlement and private balances. Live settlement needs Heliax backend credentials.</p></article>
-        <article><h3>🔐 Private by design</h3><p>Circle content is encrypted on your device before sync. Our backend stores ciphertext and membership metadata, never readable amounts or messages.</p></article>
-      </section>
     </main>`;
 }
 
@@ -431,11 +444,11 @@ function circleHtml() {
   const netted = netDebts(debts);
   return `
     <main class="page">
-      <section class="circle-hero mock-circle-hero"><div class="blob-big green" aria-hidden="true"><i></i></div>
+      <section class="circle-hero mock-circle-hero">${mascot('green','hero-mascot')}
         <div>
-          <p class="eyebrow">${circle.demo ? 'Demo circle' : 'Your circle'}${circle.remoteId ? ' · encrypted sync on' : ''}</p>
+          
           <h1>${esc(circle.name)}</h1>
-          <p class="lede small">${circle.members.map((m) => esc(m.name)).join(' · ')}</p>
+          <p class="people-pill">${icon('users',16)} ${circle.members.length} people · private</p>
         </div>
         <div class="hero-actions">
           <button class="btn primary" data-action="copy-invite">Copy invite link</button>
@@ -444,18 +457,18 @@ function circleHtml() {
       </section>
 
       <section class="section">
-        <div class="section-head"><h2>Do something together</h2><p>Every action opens the Audience Mirror before you confirm.</p></div>
+        <div class="section-head"><h2>Do something together</h2></div>
         <div class="action-grid">
           ${Object.entries(ACTION_META).map(([kind, meta]) => `
             <button class="action-card kind-${kind}" data-action="open-composer" data-kind="${kind}">
-              <span class="action-ic" aria-hidden="true">${icon(KIND_ICON[kind],26)}</span><strong>${meta.label}</strong><small>${meta.blurb}</small>
+              <span class="action-ic" aria-hidden="true">${icon(KIND_ICON[kind],24)}</span><strong>${meta.label}</strong>
             </button>`).join('')}
         </div>
       </section>
 
       <section class="section two-col">
         <div>
-          <div class="section-head"><h2>Activity</h2><p>Visible only inside this circle.</p></div>
+          <div class="section-head"><h2>Activity</h2></div>
           <div class="event-list">
             ${circle.events.length ? [...circle.events].reverse().map((e) => eventHtml(circle, e)).join('') : '<p class="empty">No actions yet. Split your first bill above.</p>'}
           </div>
@@ -490,9 +503,8 @@ function identityHtml() {
   const identity = state.identity;
   return `
     <main class="page narrow">
-      <p class="eyebrow">Real AnomaPay identity</p>
-      <h1>Your Pay Address</h1>
-      <p class="lede small">Generated locally with the official Anoma App SDK. Your private keyring never leaves this device and is never uploaded.</p>
+      ${mascot('white','page-mascot')}<h1 class="page-title">Your Pay Address</h1>
+      <p class="lede small">Made on your phone. Your keys never leave it.</p>
       <section class="panel">
         <label for="identity-name">Display name inside your circles</label>
         <input id="identity-name" value="${esc(identity.name)}" placeholder="e.g. Lightyagah" autocomplete="name" />
@@ -527,9 +539,8 @@ function receiptsHtml() {
   const receipts = circle.events.filter((e) => e.commitment);
   return `
     <main class="page narrow">
-      <p class="eyebrow">Selective disclosure</p>
-      <h1>Commitment receipts</h1>
-      <p class="lede small">Prove chosen fields match what was committed, without revealing the rest. A commitment is not a zero-knowledge proof and does not prove settlement happened. We label it exactly.</p>
+      ${peekCrew('small-crew')}<h1 class="page-title">Receipts</h1>
+      <p class="lede small">Proof of what you choose to show. Nothing more.</p>
       ${receipts.length ? receipts.map((event) => {
         const check = receiptChecks[event.id];
         return `
@@ -586,7 +597,7 @@ function settingsHtml() {
 }
 
 // ---------- Theme, loader, success ----------
-let showLoader = true;
+let showLoader = !new URLSearchParams(location.search).has('noloader');
 let successMessage = '';
 function initTheme() {
   const saved = new URLSearchParams(location.search).get('theme') || localStorage.getItem('your-circle-theme');
@@ -599,7 +610,7 @@ setTimeout(() => { showLoader = false; render(); }, 1750);
 function loaderHtml() {
   if (!showLoader) return '';
   return `<div class="loader" role="status" aria-label="Loading Your Circle">
-    <div class="friends"><div class="blob o"><i></i></div><div class="blob w"><i></i></div><div class="blob g"><i></i></div></div>
+    ${peekCrew('loader-crew')}
     <div class="loader-word">Y<b>O</b>URCIRCLE</div>
     <div class="loadbar"><span></span></div>
     <div style="font-weight:900">Gathering your people…</div>
@@ -623,26 +634,35 @@ function composerHtml() {
   if (!composer) return '';
   const circle = activeCircle();
   const meta = ACTION_META[composer.kind];
-  const draft = {
-    title: composer.title || meta.label,
-    amountCents: parseMoneyToCents(composer.amount || '') || 0,
-    recipientId: composer.recipientId,
-  };
+  const draft = { title: composer.title || meta.label, amountCents: parseMoneyToCents(composer.amount || '') || 0, recipientId: composer.recipientId };
   const needsRecipient = ['gift', 'surprise'].includes(composer.kind);
+  const color = composer.kind === 'rotation' || composer.kind === 'gift' ? 'green' : composer.kind === 'surprise' ? 'white' : 'orange';
+  const views = mirrorRows(composer.kind, draft, circle);
+  const current = views[composer.audience] || views.stranger;
   return `<div class="modal-backdrop" data-action="close-composer-backdrop">
-    <div class="modal" role="dialog" aria-modal="true" aria-label="${esc(meta.label)}">
-      <div class="modal-head"><div class="composer-hero"><div class="blob-big ${composer.kind === 'rotation' || composer.kind === 'gift' ? 'green' : 'orange'}" aria-hidden="true"><i></i></div><h2 class="composer-title">${esc((composer.title || meta.label).toUpperCase())}</h2><p class="composer-amount">${draft.amountCents ? formatMoney(draft.amountCents) : '$240'}</p><p class="people-pill">${icon('users',16)} ${circle.members.length} people</p><p class="hint">${meta.blurb}</p></div>
-      <button class="close-btn" data-action="close-composer" aria-label="Close">✕</button></div>
-      <form data-form="composer" class="stack-form">
-        <label>Title<input name="title" value="${esc(composer.title || '')}" placeholder="${esc(meta.label)}" required /></label>
-        <label>Amount in $<input name="amount" value="${esc(composer.amount || '')}" placeholder="240" inputmode="decimal" required /></label>
-        ${needsRecipient ? `<label>Recipient<select name="recipientId">${circle.members.filter((m) => !m.isYou).map((m) => `<option value="${m.id}" ${composer.recipientId === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>` : ''}
-        ${composer.kind === 'gift' ? `<label>Message (recipient only)<input name="message" value="${esc(composer.message || '')}" placeholder="Happy birthday!" /></label>` : ''}
-        ${composer.kind === 'recurring' ? `<label>Frequency<select name="frequency"><option ${composer.frequency === 'weekly' ? 'selected' : ''}>weekly</option><option ${composer.frequency !== 'weekly' ? 'selected' : ''}>monthly</option></select></label><p class="hint">Schedule and reminder only. No automatic debit, ever.</p>` : ''}
-        ${composer.kind === 'surprise' ? '<p class="hint">The recipient sees nothing until reveal. Contributions show as aggregate progress only.</p>' : ''}
-        <div id="composer-mirror">${mirrorHtml(composer.kind, draft, circle, composer.audience)}</div>
+    <div class="modal composer-modal" role="dialog" aria-modal="true" aria-label="${esc(meta.label)}">
+      <div class="composer-top"><span class="composer-brand">Y<b>O</b>URCIRCLE</span>
+      <button class="close-btn" data-action="close-composer" aria-label="Close">${icon('check',0) ? '' : ''}<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+      <form data-form="composer" class="composer-form">
+        ${mascot(color, 'composer-mascot')}
+        <input class="composer-title-input" name="title" value="${esc(composer.title || '')}" placeholder="${esc(meta.label)}" aria-label="Title" required />
+        <label class="composer-amount-wrap"><span>$</span><input class="composer-amount-input" name="amount" value="${esc(composer.amount || '')}" placeholder="240" inputmode="decimal" aria-label="Amount in dollars" required /></label>
+        <p class="people-pill">${icon('users',16)} ${circle.members.length} people</p>
+        ${needsRecipient ? `<label class="compact-label">For<select name="recipientId">${circle.members.filter((m) => !m.isYou).map((m) => `<option value="${m.id}" ${composer.recipientId === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>` : ''}
+        ${composer.kind === 'gift' ? `<input name="message" value="${esc(composer.message || '')}" placeholder="Message (only they see it)" aria-label="Message" />` : ''}
+        ${composer.kind === 'recurring' ? `<label class="compact-label">How often<select name="frequency"><option ${composer.frequency === 'weekly' ? 'selected' : ''}>weekly</option><option ${composer.frequency !== 'weekly' ? 'selected' : ''}>monthly</option></select></label>` : ''}
+        <section class="mirror simple-mirror" aria-label="Privacy Mirror">
+          <div class="mirror-head"><p class="eyebrow mirror-eyebrow">${icon('eye',20)} Privacy Mirror</p><span class="private-pill">${icon('lock',14)} Private</span></div>
+          <div class="segmented" role="tablist" aria-label="Choose audience">
+            ${Object.entries(views).map(([key, v]) => `<button type="button" role="tab" aria-selected="${key === composer.audience}" class="segment ${key === composer.audience ? 'active' : ''}" data-action="mirror-audience" data-audience="${key}">${v.label}</button>`).join('')}
+          </div>
+          <dl class="mirror-rows">
+            <div class="mirror-row"><span class="row-disc orange">${icon('eye',19)}</span><span class="row-text"><dt>What others see</dt><dd>${esc(current.rows[0][1])}</dd></span><span class="row-end orange">${icon('check',16)}</span></div>
+            <div class="mirror-row"><span class="row-disc green">${icon('shield',19)}</span><span class="row-text"><dt>What stays private</dt><dd>${esc(current.rows[3] ? current.rows[3][0] + ' · ' + current.rows[3][1] : current.note)}</dd></span><span class="row-end green">${icon('lock',16)}</span></div>
+          </dl>
+        </section>
         <button class="btn confirm-btn" type="submit" ${busy ? 'disabled' : ''}>${busy === 'confirm' ? 'Confirming…' : icon('lock',19) + ' Confirm privately'}</button>
-        <p class="hint">Demo settlement: simulated shielded transfer, clearly labelled. No funds move.</p>
+        <p class="hint center">Demo settlement. No funds move.</p>
       </form>
     </div></div>`;
 }
