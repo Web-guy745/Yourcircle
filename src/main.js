@@ -12,6 +12,33 @@ import {
 import { makeCommitment, verifyCommitment, generateCircleKey, randomId, base64UrlEncode, base64UrlDecode } from './lib/crypto.js';
 import { createIdentity, createPasskeyIdentity, validatePayAddress } from './lib/anoma.js';
 import { syncCircleCloudflare, createCloudflareInvite } from './lib/cloudflareSync.js';
+
+// Professional stroke icons (Lucide-style), no emoji in UI chrome
+const ICON_PATHS = {
+  home: '<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22v-8h6v8"/>',
+  split: '<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  gift: '<rect x="3" y="8" width="18" height="4"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/>',
+  list: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+  payout: '<circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/>',
+  scissors: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88"/><path d="M14.47 14.48 20 20"/><path d="M8.12 8.12 12 12"/>',
+  eye: '<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/>',
+  shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  chevron: '<path d="m9 18 6-6-6-6"/>',
+  moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+  receipt: '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z"/><path d="M8 7h8M8 11h8M8 15h5"/>',
+  refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+  sparkles: '<path d="M12 3l1.9 5.8L20 10l-6.1 1.2L12 17l-1.9-5.8L4 10l6.1-1.2z"/>',
+  play: '<polygon points="6 3 20 12 6 21 6 3"/>',
+};
+const icon = (name, size = 20) => `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name] || ''}</svg>`;
+const KIND_ICON = { split: 'scissors', gift: 'gift', recurring: 'list', payout: 'payout', surprise: 'sparkles', rotation: 'refresh' };
+
 const DEFAULT_SYNC_BASE = 'https://yourcircle.yourcirclefun.workers.dev';
 
 const STORE_KEY = 'your-circle-v1';
@@ -168,7 +195,7 @@ function mirrorRows(kind, draft, circle) {
   const views = {
     stranger: {
       label: 'Stranger',
-      icon: '🌐',
+      icon: 'eye',
       headline: 'What the public chain would reveal',
       rows: [
         ['Deposit into shielded pool', 'Public: wallet, amount, time'],
@@ -181,7 +208,7 @@ function mirrorRows(kind, draft, circle) {
     },
     circle: {
       label: 'Circle',
-      icon: '👥',
+      icon: 'users',
       headline: 'What your circle sees',
       rows: [
         [`"${title}"`, kind === 'surprise' ? 'Hidden from the recipient until reveal' : 'Visible to members'],
@@ -193,7 +220,7 @@ function mirrorRows(kind, draft, circle) {
     },
     recipient: {
       label: 'Recipient',
-      icon: '💌',
+      icon: 'gift',
       headline: `What ${recipient} sees`,
       rows: [
         ['Amount received', kind === 'surprise' ? 'Nothing until reveal day' : 'Visible to them'],
@@ -205,7 +232,7 @@ function mirrorRows(kind, draft, circle) {
     },
     backend: {
       label: 'Our backend',
-      icon: '🔐',
+      icon: 'lock',
       headline: 'What our backend can read',
       rows: [
         ['Names, amounts, messages', 'Encrypted on your device. Unreadable.'],
@@ -226,19 +253,19 @@ function mirrorHtml(kind, draft, circle, audience) {
     <section class="mirror" aria-label="Audience Mirror">
       <div class="mirror-head">
         <div>
-          <p class="eyebrow">Audience Mirror</p>
+          <p class="eyebrow mirror-eyebrow">${icon('eye',20)} Privacy Mirror</p>
           <h3>${esc(current.headline)}</h3>
         </div>
-        <span class="mirror-icon" aria-hidden="true">${current.icon}</span>
+        <span class="private-pill">${icon('lock',14)} Private</span>
       </div>
       <div class="segmented" role="tablist" aria-label="Choose audience">
         ${Object.entries(views).map(([key, v]) => `
           <button type="button" role="tab" aria-selected="${key === audience}"
             class="segment ${key === audience ? 'active' : ''}"
-            data-action="mirror-audience" data-audience="${key}">${v.icon} ${v.label}</button>`).join('')}
+            data-action="mirror-audience" data-audience="${key}">${icon(v.icon,15)} ${v.label}</button>`).join('')}
       </div>
       <dl class="mirror-rows">
-        ${current.rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}
+        ${current.rows.map(([k, v], i) => `<div class="mirror-row"><span class="row-disc ${i % 2 ? 'green' : 'orange'}">${icon(i % 2 ? 'shield' : 'eye', 19)}</span><span class="row-text"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></span><span class="row-end ${i % 2 ? 'green' : 'orange'}">${icon(i % 2 ? 'lock' : 'check', 16)}</span></div>`).join('')}
       </dl>
       <p class="mirror-note">${esc(current.note)}</p>
     </section>`;
@@ -253,14 +280,14 @@ function headerHtml() {
         <span class="brand-friends" aria-hidden="true"><i class="bf o"></i><i class="bf w"></i><i class="bf g"></i></span>
         <span class="brand-word">Y<b>O</b>URCIRCLE</span>
       </button>
-      <button class="theme-toggle" data-action="toggle-theme" aria-label="Toggle dark mode">${document.documentElement.dataset.theme === 'dark' ? '☀️' : '🌙'}</button>
+      <button class="theme-toggle" data-action="toggle-theme" aria-label="Toggle dark mode">${document.documentElement.dataset.theme === 'dark' ? icon('sun',20) : icon('moon',20)}</button>
       <span class="demo-badge" title="Shielded settlement is simulated in this hackathon build">Demo</span>
     </header>
     <nav class="bottomnav" aria-label="Primary">
-      ${item('home','⌂','Home','nav','data-view="home"')}
-      <button class="${composer ? 'active' : ''}" data-action="open-composer" data-kind="split"><span class="nav-icon" aria-hidden="true">⇄</span>Split</button>
-      ${item('circle','👥','Circle','nav','data-view="circle"')}
-      ${item('identity','◎','You','nav','data-view="identity"')}
+      ${item('home',icon('home',22),'Home','nav','data-view="home"')}
+      <button class="${composer ? 'active' : ''}" data-action="open-composer" data-kind="split"><span class="nav-icon" aria-hidden="true">${icon('split',22)}</span>Split</button>
+      ${item('circle',icon('users',22),'Circle','nav','data-view="circle"')}
+      ${item('identity',icon('user',22),'You','nav','data-view="identity"')}
     </nav>`;
 }
 
@@ -269,33 +296,32 @@ function homeHtml() {
   return `
     <main class="page">
       <section class="mock-hero">
-        <p class="mock-hero-brand">Y<b>O</b>URCIRCLE</p>
+        <div class="mock-hero-top"><p class="mock-hero-brand">Y<b>O</b>URCIRCLE</p><span class="bell-btn" aria-hidden="true">${icon('bell',21)}<i></i></span></div>
         <h1>YOUR PEOPLE.<br />YOUR MONEY.</h1>
-        <p class="mock-hero-sub">Nobody else's business. Split, gift, save in turns and pay out, privately.</p>
         <div class="peek-crew" aria-hidden="true"><div class="blob o"><i></i></div><div class="blob w"><i></i></div><div class="blob g"><i></i></div></div>
       </section>
       <section class="mock-sheet">
         <button class="sheet-circle" data-action="nav" data-view="circle">
           <span class="avatars" aria-hidden="true">${circle.members.slice(0,4).map((m,i)=>`<i class="av c${i}">${esc(m.name.slice(0,1))}</i>`).join('')}</span>
-          <span class="sheet-circle-main"><strong>${esc(circle.name)}</strong><small>🔒 ${circle.members.length} people · private</small></span>
-          <span class="chev" aria-hidden="true">›</span>
+          <span class="sheet-circle-main"><strong>${esc(circle.name)}</strong><small>${icon('lock',13)} ${circle.members.length} people · private</small></span>
+          <span class="chev" aria-hidden="true">${icon('chevron',26)}</span>
         </button>
         <div class="action-pills">
-          <button class="pill-btn orange" data-action="open-composer" data-kind="split">✂ Split</button>
-          <button class="pill-btn green" data-action="open-composer" data-kind="gift">🎁 Gift</button>
-          <button class="pill-btn lavender" data-action="open-composer" data-kind="recurring">▤ Dues</button>
-          <button class="pill-btn outline" data-action="open-composer" data-kind="payout">⊕ Payout</button>
+          <button class="pill-btn orange" data-action="open-composer" data-kind="split">${icon('scissors',21)} Split</button>
+          <button class="pill-btn green" data-action="open-composer" data-kind="gift">${icon('gift',21)} Gift</button>
+          <button class="pill-btn lavender" data-action="open-composer" data-kind="recurring">${icon('list',21)} Dues</button>
+          <button class="pill-btn outline" data-action="open-composer" data-kind="payout">${icon('payout',21)} Payout</button>
         </div>
         <div class="sheet-progress">
           <span class="avatars small" aria-hidden="true">${circle.members.slice(0,3).map((m,i)=>`<i class="av c${i}">${esc(m.name.slice(0,1))}</i>`).join('')}</span>
           <strong>2 of ${circle.members.length} in</strong>
-          <span class="dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="check">✓</i><i></i><i></i></span>
+          <span class="dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="check">${icon('check',11)}</i><i></i><i></i></span>
         </div>
         <div class="progress"><span style="width:50%"></span></div>
-        <div class="hero-actions">
-          <button class="btn primary" data-action="start-tour">▶ 60-second judge tour</button>
-          <button class="btn secondary" data-action="nav" data-view="receipts">Receipts</button>
-        </div>
+      </section>
+      <section class="section tour-row">
+        <button class="btn primary" data-action="start-tour">${icon('play',18)} 60-second judge tour</button>
+        <button class="btn secondary" data-action="nav" data-view="receipts">${icon('receipt',18)} Receipts</button>
         <p class="honest-line">Real AnomaPay identity and Pay Addresses. Shielded settlement simulated and labelled, no funds move, no fake transaction hashes.</p>
       </section>
       <section class="section mirror-section">
@@ -310,7 +336,7 @@ function homeHtml() {
         <div class="template-grid">
           ${TEMPLATES.map((t) => `
             <button class="template-card" data-action="create-template" data-template="${t.id}">
-              <span class="template-emoji" aria-hidden="true">${t.emoji}</span>
+              <span class="template-emoji" aria-hidden="true">${icon('users',26)}</span>
               <strong>${esc(t.name)}</strong>
               <span>${esc(t.blurb)}</span>
             </button>`).join('')}
@@ -391,7 +417,7 @@ function eventHtml(circle, event) {
   return `
     <article class="event-card">
       <div class="event-head">
-        <span class="event-emoji" aria-hidden="true">${meta.emoji}</span>
+        <span class="event-emoji" aria-hidden="true">${icon(KIND_ICON[event.kind] || 'receipt',24)}</span>
         <div><h3>${esc(event.title)}</h3><p>${meta.label} · ${new Date(event.createdAt).toLocaleDateString()}</p></div>
         <strong>${formatMoney(event.amountCents)}</strong>
       </div>
@@ -408,7 +434,7 @@ function circleHtml() {
       <section class="circle-hero mock-circle-hero"><div class="blob-big green" aria-hidden="true"><i></i></div>
         <div>
           <p class="eyebrow">${circle.demo ? 'Demo circle' : 'Your circle'}${circle.remoteId ? ' · encrypted sync on' : ''}</p>
-          <h1>${esc(circle.emoji)} ${esc(circle.name)}</h1>
+          <h1>${esc(circle.name)}</h1>
           <p class="lede small">${circle.members.map((m) => esc(m.name)).join(' · ')}</p>
         </div>
         <div class="hero-actions">
@@ -422,7 +448,7 @@ function circleHtml() {
         <div class="action-grid">
           ${Object.entries(ACTION_META).map(([kind, meta]) => `
             <button class="action-card kind-${kind}" data-action="open-composer" data-kind="${kind}">
-              <span aria-hidden="true">${meta.emoji}</span><strong>${meta.label}</strong><small>${meta.blurb}</small>
+              <span class="action-ic" aria-hidden="true">${icon(KIND_ICON[kind],26)}</span><strong>${meta.label}</strong><small>${meta.blurb}</small>
             </button>`).join('')}
         </div>
       </section>
@@ -605,7 +631,7 @@ function composerHtml() {
   const needsRecipient = ['gift', 'surprise'].includes(composer.kind);
   return `<div class="modal-backdrop" data-action="close-composer-backdrop">
     <div class="modal" role="dialog" aria-modal="true" aria-label="${esc(meta.label)}">
-      <div class="modal-head"><div class="composer-hero"><div class="blob-big ${composer.kind === 'rotation' || composer.kind === 'gift' ? 'green' : 'orange'}" aria-hidden="true"><i></i></div><h2 class="composer-title">${esc((composer.title || meta.label).toUpperCase())}</h2><p class="composer-amount">${draft.amountCents ? formatMoney(draft.amountCents) : '$240'}</p><p class="people-pill">👥 ${circle.members.length} people · ${esc(circle.name)}</p><p class="hint">${meta.blurb}</p></div>
+      <div class="modal-head"><div class="composer-hero"><div class="blob-big ${composer.kind === 'rotation' || composer.kind === 'gift' ? 'green' : 'orange'}" aria-hidden="true"><i></i></div><h2 class="composer-title">${esc((composer.title || meta.label).toUpperCase())}</h2><p class="composer-amount">${draft.amountCents ? formatMoney(draft.amountCents) : '$240'}</p><p class="people-pill">${icon('users',16)} ${circle.members.length} people</p><p class="hint">${meta.blurb}</p></div>
       <button class="close-btn" data-action="close-composer" aria-label="Close">✕</button></div>
       <form data-form="composer" class="stack-form">
         <label>Title<input name="title" value="${esc(composer.title || '')}" placeholder="${esc(meta.label)}" required /></label>
@@ -615,7 +641,7 @@ function composerHtml() {
         ${composer.kind === 'recurring' ? `<label>Frequency<select name="frequency"><option ${composer.frequency === 'weekly' ? 'selected' : ''}>weekly</option><option ${composer.frequency !== 'weekly' ? 'selected' : ''}>monthly</option></select></label><p class="hint">Schedule and reminder only. No automatic debit, ever.</p>` : ''}
         ${composer.kind === 'surprise' ? '<p class="hint">The recipient sees nothing until reveal. Contributions show as aggregate progress only.</p>' : ''}
         <div id="composer-mirror">${mirrorHtml(composer.kind, draft, circle, composer.audience)}</div>
-        <button class="btn confirm-btn" type="submit" ${busy ? 'disabled' : ''}>${busy === 'confirm' ? 'Confirming…' : '🔒 Confirm privately'}</button>
+        <button class="btn confirm-btn" type="submit" ${busy ? 'disabled' : ''}>${busy === 'confirm' ? 'Confirming…' : icon('lock',19) + ' Confirm privately'}</button>
         <p class="hint">Demo settlement: simulated shielded transfer, clearly labelled. No funds move.</p>
       </form>
     </div></div>`;

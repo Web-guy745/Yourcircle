@@ -170,3 +170,40 @@ body{background:#fdfaff}
 .mirror-rows>div{border-radius:18px}
 .join-banner{max-width:560px}
 @media(max-width:820px){.page{padding-bottom:118px}.bottomnav{grid-template-columns:repeat(4,1fr)}}
+
+/* ---- Exact mock pass: professional icons, mock proportions ---- */
+.ic{flex:none;vertical-align:-3px}
+.topbar{display:none}
+.page{padding-top:14px}
+.mock-hero{border-radius:36px;padding:24px 24px 0}
+.mock-hero-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.mock-hero-brand{margin:0;font-size:24px;letter-spacing:.01em}
+.bell-btn{width:46px;height:46px;border-radius:50%;background:#fff;color:var(--deep);display:grid;place-items:center;position:relative}
+.bell-btn i{position:absolute;top:9px;right:10px;width:9px;height:9px;border-radius:50%;background:var(--orange);border:2px solid #fff}
+.mock-hero h1{font-size:clamp(42px,11vw,56px);text-decoration:none}
+.mock-hero h1:after{content:"";display:block;width:62%;height:6px;border-radius:99px;background:var(--orange);margin-top:8px;transform:rotate(-1.2deg)}
+.peek-crew{margin-top:18px}
+.peek-crew .blob{width:112px;height:92px;border:3px solid rgba(81,1,171,.25)}
+.peek-crew .blob.w{height:108px}
+.mock-sheet{margin:-14px 4px 0;border-radius:28px;padding:20px}
+.pill-btn{display:flex;align-items:center;justify-content:center;gap:9px;padding:17px}
+.sheet-circle-main small{display:flex;align-items:center;gap:5px}
+.chev{display:grid;place-items:center}
+.tour-row .btn{display:inline-flex;align-items:center;gap:8px;margin-right:9px}
+.mirror-eyebrow{display:flex;align-items:center;gap:8px;color:#fff;text-transform:none;letter-spacing:0;font-size:19px;font-family:"Baloo 2"}
+.private-pill{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.22);border-radius:99px;padding:7px 13px;font-weight:900;font-size:13px}
+.segment{display:inline-flex;align-items:center;gap:6px}
+.mirror-rows>div.mirror-row{display:flex;align-items:center;gap:13px;padding:15px 16px}
+.row-disc{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;flex:none}
+.row-disc.orange{background:var(--orange)}.row-disc.green{background:var(--green)}
+.row-text{flex:1}.row-end{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;flex:none}
+.row-end.orange{background:#ffe9bd;color:#b96a00}.row-end.green{background:#dcf7e8;color:#067a3d}
+.action-ic,.template-emoji,.event-emoji{color:var(--deep);display:grid;place-items:center;width:48px;height:48px;border-radius:16px;background:rgba(255,255,255,.75)}
+[data-theme="dark"] .action-ic,[data-theme="dark"] .template-emoji,[data-theme="dark"] .event-emoji{color:#fff;background:rgba(255,255,255,.12)}
+.bottomnav button .nav-icon{display:grid;place-items:center}
+.confirm-btn{display:flex;align-items:center;justify-content:center;gap:9px}
+.people-pill{display:inline-flex;align-items:center;gap:7px}
+.blob-big{width:168px;height:136px}
+.composer-title{text-decoration:none}
+.composer-title:after{content:"";display:block;width:56%;height:6px;border-radius:99px;background:var(--orange);margin:7px auto 0;transform:rotate(-1.2deg)}
+.modal{border-radius:36px}
