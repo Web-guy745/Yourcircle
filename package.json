@@ -1,0 +1,22 @@
+{
+  "name": "yourcircle",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Your Circle \u2014 Private money for your people. Social privacy layer on AnomaPay.",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5173",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173",
+    "test": "node --test test/logic.test.js"
+  },
+  "dependencies": {
+    "@anomaorg/anoma-app-sdk": "2.0.1",
+    "@supabase/supabase-js": "^2.0.0",
+    "viem": "^2.53.1",
+    "zod": "^4.1.13"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}
