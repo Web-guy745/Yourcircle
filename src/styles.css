@@ -287,3 +287,11 @@ body{background:#fdfaff}
 .payment-circle .hero-actions{margin-top:14px}
 .btn.danger{background:#fff;color:#d92d20;border:2px solid #f3b8b3}
 [data-theme="dark"] .btn.danger{background:#2a0a52}
+.pay-switcher{display:flex;gap:9px;overflow-x:auto;padding:4px 2px 12px;scrollbar-width:none}
+.pay-chip{flex:none;display:flex;align-items:center;gap:8px;border:2px solid var(--border);background:var(--card);color:var(--deep);border-radius:999px;padding:7px 14px 7px 9px;font-weight:900}
+.pay-chip small{color:var(--muted);font-weight:800}
+.pay-chip.active{border-color:#6f01ff;background:#efe4ff}
+[data-theme="dark"] .pay-chip{color:#fff}
+[data-theme="dark"] .pay-chip.active{background:#3d1470}
+.chip-mascot{width:30px;height:auto}
+.new-pay-btn{width:100%;margin-bottom:6px}

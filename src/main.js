@@ -469,7 +469,8 @@ function mascotPeople(count, total = 0) {
   </div>`;
 }
 function paymentCircleHtml() {
-  const pay = (state.payments || [])[0];
+  const pays = state.payments || [];
+  const pay = pays.find((x) => x.id === state.activePaymentId) || pays[0];
   if (!pay) return `<section class="section payment-circle">
     <div class="section-head"><h2>Your payment circle</h2></div>
     ${mascotPeople(0)}
@@ -479,6 +480,8 @@ function paymentCircleHtml() {
   const pct = pay.targetCents ? Math.min(100, Math.round(((pay.totalCents||0)/pay.targetCents)*100)) : 0;
   return `<section class="section payment-circle">
     <div class="section-head"><h2>${esc(pay.title)}</h2><button class="btn tiny ghost" data-action="refresh-pay" data-id="${pay.id}">Refresh</button></div>
+    ${pays.length > 1 ? `<div class="pay-switcher" role="tablist" aria-label="Your circle payments">${pays.map((x,i) => `<button class="pay-chip ${x.id===pay.id?'active':''}" data-action="select-pay" data-id="${x.id}">${mascot(MASCOT_COLORS[i%4],'chip-mascot')}<span>${esc(x.title)}</span>${x.closed?'<small>Closed</small>':`<small>${x.count||0} in</small>`}</button>`).join('')}</div>` : ''}
+    <button class="btn secondary new-pay-btn" data-action="open-pay-create">${icon('payout',19)} New circle payment</button>
     ${mascotPeople(pay.count || 0)}
     <p class="people-pill center-pill">${icon('users',16)} ${pay.count || 0} in · ${formatMoney(pay.totalCents || 0)}${pay.targetCents ? ' of ' + formatMoney(pay.targetCents) : ''}</p>
     ${pay.targetCents ? `<div class="progress pay-progress"><span style="width:${pct}%"></span></div>` : ''}
@@ -1080,6 +1083,7 @@ document.addEventListener('click', async (e) => {
       } catch { showToast('Could not update the payment yet.'); }
     }
   }
+  else if (action === 'select-pay') { state.activePaymentId = el.dataset.id; saveState(); render(); }
   else if (action === 'export-data') downloadJson('yourcircle-backup.json', state);
   else if (action === 'reset-demo') {
     const theme = document.documentElement.dataset.theme;
@@ -1130,7 +1134,7 @@ document.addEventListener('submit', async (e) => {
       if (!res.ok) throw new Error('create failed');
       const { id } = await res.json();
       const pay = { id, key, code, title, targetCents, totalCents: 0, count: 0, createdAt: new Date().toISOString() };
-      state.payments = [pay, ...(state.payments || [])];
+      state.payments = [pay, ...(state.payments || [])]; state.activePaymentId = pay.id;
       saveState(); payDraft = null; payCreated = { link: payLinkFor(pay), title };
     } catch { showToast('Could not create the payment. Check your connection.'); }
     busy = ''; render();
@@ -1208,5 +1212,5 @@ document.addEventListener('input', (e) => {
 });
 
 render();
-if (new URLSearchParams(location.search).get('paydemo')) { state.payments = [{ id: 'demo', key: 'demo', title: 'Birthday gift', targetCents: 20000, totalCents: 12500, count: 5 }]; view = 'circle'; render(); }
+if (new URLSearchParams(location.search).get('paydemo')) { state.payments = [{ id: 'demo', key: 'demo', title: 'Birthday gift', targetCents: 20000, totalCents: 12500, count: 5 }, { id: 'demo2', key: 'demo', title: 'Rent', targetCents: 80000, totalCents: 30000, count: 2, closed: true }]; state.activePaymentId = 'demo'; view = 'circle'; render(); }
 loadPayPage();
