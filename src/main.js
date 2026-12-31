@@ -658,6 +658,7 @@ function settingsHtml() {
 // ---------- Theme, loader, success ----------
 let showLoader = !new URLSearchParams(location.search).has('noloader');
 let successMessage = '';
+let explorePopup = false;
 function initTheme() {
   const saved = new URLSearchParams(location.search).get('theme') || localStorage.getItem('your-circle-theme');
   const theme = saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
@@ -676,6 +677,14 @@ function loaderHtml() {
   </div>`;
 }
 function successHtml() {
+  if (explorePopup) return `<div class="modal-backdrop"><div class="modal explore-modal" role="dialog" aria-label="Explore YOURCIRCLE">
+    ${peekCrew('small-crew')}
+    <h2 class="page-title">${esc(successMessage || 'Added privately')}</h2>
+    <p class="hint center">You are in the circle now, as a mascot with no name. Want to see what else YOURCIRCLE does? Split bills, gift together, save in turns, all private.</p>
+    <button class="btn confirm-btn" data-action="explore-app">${icon('sparkles',19)} Explore YOURCIRCLE</button>
+    <button class="btn secondary" data-action="explore-create">Create my own circle payment</button>
+    <button class="btn ghost" data-action="explore-close">Maybe later</button>
+  </div></div>`;
   if (!successMessage) return '';
   const colors = ['#ff7e01', '#03c763', '#ffffff', '#b388ff'];
   const confetti = Array.from({ length: 34 }, (_, i) =>
@@ -864,6 +873,14 @@ function payHtml() {
       ${mascot('green','composer-mascot')}
       <h2 class="composer-title">${esc((payPage.title || 'Payment').toUpperCase())}</h2>
       <p class="hint center">${payPage.creator ? esc(payPage.creator) + ' started this. ' : ''}Add whatever you like.</p>
+      <div class="pay-explainer" aria-label="How this works">
+        <p><strong>New here?</strong> This is a private circle payment.</p>
+        <ol>
+          <li>Choose any amount you like. There is no fixed price.</li>
+          <li>Tap <strong>Add privately</strong>. You appear in the circle as a mascot, with no name.</li>
+          <li>Nobody sees who added what. Only the total and how many people are in.</li>
+        </ol>
+      </div>
       ${payPage.loaded ? `<p class="people-pill">${icon('users',16)} ${payPage.count} in · ${formatMoney(payPage.totalCents || 0)}${payPage.targetCents ? ' of ' + formatMoney(payPage.targetCents) : ''}</p>
       ${payPage.targetCents ? `<div class="progress pay-progress"><span style="width:${pct}%"></span></div>` : ''}${mascotPeople(payPage.count || 0)}` : '<p class="hint center">Loading…</p>'}
       ${payPage.closed ? '<p class="people-pill center-pill">This payment is closed</p>' : `<label class="composer-amount-wrap"><span>$</span><input class="composer-amount-input" name="amount" placeholder="25" inputmode="decimal" aria-label="Your amount" required /></label>`}
@@ -1084,6 +1101,9 @@ document.addEventListener('click', async (e) => {
     }
   }
   else if (action === 'select-pay') { state.activePaymentId = el.dataset.id; saveState(); render(); }
+  else if (action === 'explore-app') { explorePopup = false; successMessage = ''; payPage = null; history.replaceState(null, '', '/'); view = 'home'; render(); window.scrollTo({ top: 0 }); }
+  else if (action === 'explore-create') { explorePopup = false; successMessage = ''; payPage = null; history.replaceState(null, '', '/'); payDraft = {}; render(); }
+  else if (action === 'explore-close') { explorePopup = false; successMessage = ''; render(); }
   else if (action === 'export-data') downloadJson('yourcircle-backup.json', state);
   else if (action === 'reset-demo') {
     const theme = document.documentElement.dataset.theme;
@@ -1152,6 +1172,7 @@ document.addEventListener('submit', async (e) => {
       const mine = (state.payments || []).find((x) => x.id === payPage.id);
       if (mine) { mine.totalCents = meta.totalCents; mine.count = meta.count; mine.closed = meta.closed; saveState(); }
       successMessage = `Added ${formatMoney(amountCents)} privately`;
+      explorePopup = true;
     } catch { showToast('Could not add yet. Check your connection.'); }
     busy = ''; render();
   }
