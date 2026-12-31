@@ -71,26 +71,48 @@ export default {
     if (path === '/api/payments' && request.method === 'POST') {
       if (!isCipher(body.ciphertext) || !isCipher(body.nonce)) return fail('encrypted payment required');
       const id = crypto.randomUUID();
-      await env.DB.prepare('INSERT INTO payments (id, ciphertext, nonce) VALUES (?, ?, ?)')
-        .bind(id, body.ciphertext, body.nonce).run();
-      return json({ id });
+      const code = typeof body.code === 'string' && /^[A-Za-z0-9]{6,10}$/.test(body.code) ? body.code : null;
+      if (code) {
+        const taken = await env.DB.prepare('SELECT code FROM payment_links WHERE code = ?').bind(code).first();
+        if (taken) return fail('code taken', 409);
+      }
+      await env.DB.prepare('INSERT INTO payments (id, ciphertext, nonce, owner_hash) VALUES (?, ?, ?, ?)')
+        .bind(id, body.ciphertext, body.nonce, typeof body.ownerHash === 'string' ? body.ownerHash : null).run();
+      if (code) await env.DB.prepare('INSERT INTO payment_links (code, payment_id) VALUES (?, ?)').bind(code, id).run();
+      return json({ id, code });
+    }
+    const linkMatch = path.match(/^\/api\/links\/([A-Za-z0-9]{6,10})$/);
+    if (linkMatch && request.method === 'GET') {
+      const row = await env.DB.prepare('SELECT payment_id FROM payment_links WHERE code = ?').bind(linkMatch[1]).first();
+      if (!row) return fail('link not found', 404);
+      return json({ id: row.payment_id });
     }
     const payMatch = path.match(/^\/api\/payments\/([0-9a-f-]{36})(\/contributions)?$/);
     if (payMatch && request.method === 'GET' && !payMatch[2]) {
-      const row = await env.DB.prepare('SELECT ciphertext, nonce, created_at FROM payments WHERE id = ?').bind(payMatch[1]).first();
+      const row = await env.DB.prepare('SELECT ciphertext, nonce, created_at, closed_at FROM payments WHERE id = ?').bind(payMatch[1]).first();
       if (!row) return fail('payment not found', 404);
       const contribs = await env.DB.prepare('SELECT ciphertext, nonce, created_at FROM payment_contributions WHERE payment_id = ? ORDER BY created_at').bind(payMatch[1]).all();
-      return json({ payment: row, contributions: contribs.results || [] });
+      return json({ payment: row, closed: Boolean(row.closed_at), contributions: contribs.results || [] });
     }
     if (payMatch && request.method === 'POST' && payMatch[2]) {
       if (!isCipher(body.ciphertext) || !isCipher(body.nonce)) return fail('encrypted contribution required');
-      const row = await env.DB.prepare('SELECT id FROM payments WHERE id = ?').bind(payMatch[1]).first();
+      const row = await env.DB.prepare('SELECT id, closed_at FROM payments WHERE id = ?').bind(payMatch[1]).first();
       if (!row) return fail('payment not found', 404);
+      if (row.closed_at) return fail('payment closed', 410);
       await env.DB.prepare('INSERT INTO payment_contributions (id, payment_id, ciphertext, nonce) VALUES (?, ?, ?, ?)')
         .bind(crypto.randomUUID(), payMatch[1], body.ciphertext, body.nonce).run();
       return json({ ok: true });
     }
 
+    const closeMatch = path.match(/^\/api\/payments\/([0-9a-f-]{36})\/(close|reopen)$/);
+    if (closeMatch && request.method === 'POST') {
+      const row = await env.DB.prepare('SELECT owner_hash FROM payments WHERE id = ?').bind(closeMatch[1]).first();
+      if (!row) return fail('payment not found', 404);
+      if (row.owner_hash && body.ownerHash !== row.owner_hash) return fail('only the creator can close this payment', 403);
+      if (closeMatch[2] === 'close') await env.DB.prepare("UPDATE payments SET closed_at = datetime('now') WHERE id = ?").bind(closeMatch[1]).run();
+      else await env.DB.prepare('UPDATE payments SET closed_at = NULL WHERE id = ?').bind(closeMatch[1]).run();
+      return json({ ok: true, closed: closeMatch[2] === 'close' });
+    }
     const accountId = await requireAccount(request, env);
     if (!accountId) return fail('unauthorized', 401);
 

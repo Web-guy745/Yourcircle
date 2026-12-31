@@ -62,3 +62,11 @@ CREATE TABLE IF NOT EXISTS payment_contributions (
   nonce TEXT NOT NULL,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+CREATE TABLE IF NOT EXISTS payment_links (
+  code TEXT PRIMARY KEY,
+  payment_id TEXT NOT NULL REFERENCES payments(id),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- payments.owner_hash / closed_at added 2026-12-31 (ALTER TABLE in live D1)

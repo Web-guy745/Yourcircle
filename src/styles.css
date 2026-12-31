@@ -285,3 +285,5 @@ body{background:#fdfaff}
 .person-mascot.waiting{opacity:.55;filter:saturate(.4)}
 .center-pill{margin:8px auto;width:fit-content}
 .payment-circle .hero-actions{margin-top:14px}
+.btn.danger{background:#fff;color:#d92d20;border:2px solid #f3b8b3}
+[data-theme="dark"] .btn.danger{background:#2a0a52}

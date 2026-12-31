@@ -9,7 +9,7 @@ import {
   rotationSchedule,
   aggregateProgress,
 } from './lib/logic.js';
-import { makeCommitment, verifyCommitment, generateCircleKey, encryptJson, decryptJson, randomId, base64UrlEncode, base64UrlDecode } from './lib/crypto.js';
+import { makeCommitment, verifyCommitment, generateCircleKey, encryptJson, decryptJson, sha256Hex, randomId, base64UrlEncode, base64UrlDecode } from './lib/crypto.js';
 import { createIdentity, createPasskeyIdentity, validatePayAddress } from './lib/anoma.js';
 import { syncCircleCloudflare, createCloudflareInvite } from './lib/cloudflareSync.js';
 
@@ -357,7 +357,7 @@ function homeHtml() {
         ${(state.payments || []).map((pay) => `
           <div class="pay-row">
             <span class="row-disc green">${icon('gift',19)}</span>
-            <span class="row-text"><strong>${esc(pay.title)}</strong><small>${pay.count || 0} in · ${formatMoney(pay.totalCents || 0)}${pay.targetCents ? ' of ' + formatMoney(pay.targetCents) : ''}</small></span>
+            <span class="row-text"><strong>${esc(pay.title)}</strong><small>${pay.closed ? 'Closed · ' : ''}${pay.count || 0} in · ${formatMoney(pay.totalCents || 0)}${pay.targetCents ? ' of ' + formatMoney(pay.targetCents) : ''}</small></span>
             <button class="btn tiny" data-action="copy-pay-link" data-id="${pay.id}">Copy link</button>
             <button class="btn tiny ghost" data-action="refresh-pay" data-id="${pay.id}">Refresh</button>
           </div>`).join('')}
@@ -482,9 +482,11 @@ function paymentCircleHtml() {
     ${mascotPeople(pay.count || 0)}
     <p class="people-pill center-pill">${icon('users',16)} ${pay.count || 0} in · ${formatMoney(pay.totalCents || 0)}${pay.targetCents ? ' of ' + formatMoney(pay.targetCents) : ''}</p>
     ${pay.targetCents ? `<div class="progress pay-progress"><span style="width:${pct}%"></span></div>` : ''}
+    ${pay.closed ? '<p class="people-pill center-pill">Closed · no new payments</p>' : ''}
     <div class="hero-actions">
-      <button class="btn confirm-btn" data-action="share-pay-created" data-id="${pay.id}">${icon('gift',19)} Send shared link</button>
-      <button class="btn secondary" data-action="copy-pay-link" data-id="${pay.id}">Copy link</button>
+      ${pay.closed ? '' : `<button class="btn confirm-btn" data-action="share-pay-created" data-id="${pay.id}">${icon('gift',19)} Send shared link</button>
+      <button class="btn secondary" data-action="copy-pay-link" data-id="${pay.id}">Copy link</button>`}
+      <button class="btn ${pay.closed ? 'confirm-btn' : 'danger'}" data-action="${pay.closed ? 'reopen-pay' : 'close-pay'}" data-id="${pay.id}">${pay.closed ? 'Reopen payment' : 'Close payment'}</button>
     </div>
     <p class="hint center">One shared link for everyone. Each person chooses what to add.</p>
   </section>`;
@@ -787,8 +789,13 @@ function joinHtml() {
 
 // ---------- Payments: create, send, they choose the amount ----------
 function payLinkFor(pay) {
+  if (pay.code) return `${location.origin}/p/${pay.code}#k=${pay.key}`;
   const encoded = base64UrlEncode(new TextEncoder().encode(JSON.stringify({ id: pay.id, key: pay.key })));
   return `${location.origin}${location.pathname}#pay=${encoded}`;
+}
+function shortCode() {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+  return [...crypto.getRandomValues(new Uint8Array(7))].map((b) => alphabet[b % alphabet.length]).join('');
 }
 async function fetchPayment(id, key) {
   const res = await fetch(`${state.syncBase}/api/payments/${id}`);
@@ -799,9 +806,22 @@ async function fetchPayment(id, key) {
   for (const c of data.contributions) {
     try { const item = await decryptJson(key, c.ciphertext, c.nonce); totalCents += item.amountCents || 0; } catch { /* skip unreadable */ }
   }
-  return { ...meta, totalCents, count: data.contributions.length };
+  return { ...meta, totalCents, count: data.contributions.length, closed: Boolean(data.closed) };
 }
 async function loadPayPage() {
+  const short = location.pathname.match(/^\/p\/([A-Za-z0-9]{6,10})$/);
+  const keyMatch = location.hash.match(/#k=([A-Za-z0-9_-]+)/);
+  if (short && keyMatch) {
+    try {
+      payPage = { loaded: false }; render();
+      const res = await fetch(`${state.syncBase}/api/links/${short[1]}`);
+      if (!res.ok) throw new Error('not found');
+      const { id } = await res.json();
+      const meta = await fetchPayment(id, keyMatch[1]);
+      payPage = { id, key: keyMatch[1], ...meta, loaded: true };
+    } catch { payPage = { error: 'This payment link could not be opened.' }; }
+    render(); return;
+  }
   const match = location.hash.match(/#pay=([A-Za-z0-9_-]+)/);
   if (!match) return;
   try {
@@ -843,7 +863,7 @@ function payHtml() {
       <p class="hint center">${payPage.creator ? esc(payPage.creator) + ' started this. ' : ''}Add whatever you like.</p>
       ${payPage.loaded ? `<p class="people-pill">${icon('users',16)} ${payPage.count} in · ${formatMoney(payPage.totalCents || 0)}${payPage.targetCents ? ' of ' + formatMoney(payPage.targetCents) : ''}</p>
       ${payPage.targetCents ? `<div class="progress pay-progress"><span style="width:${pct}%"></span></div>` : ''}${mascotPeople(payPage.count || 0)}` : '<p class="hint center">Loading…</p>'}
-      <label class="composer-amount-wrap"><span>$</span><input class="composer-amount-input" name="amount" placeholder="25" inputmode="decimal" aria-label="Your amount" required /></label>
+      ${payPage.closed ? '<p class="people-pill center-pill">This payment is closed</p>' : `<label class="composer-amount-wrap"><span>$</span><input class="composer-amount-input" name="amount" placeholder="25" inputmode="decimal" aria-label="Your amount" required /></label>`}
       <section class="mirror simple-mirror" aria-label="Privacy Mirror">
         <div class="mirror-head"><p class="eyebrow mirror-eyebrow">${icon('eye',20)} Privacy Mirror</p><span class="private-pill">${icon('lock',14)} Private</span></div>
         <dl class="mirror-rows">
@@ -851,7 +871,7 @@ function payHtml() {
           <div class="mirror-row"><span class="row-disc green">${icon('shield',19)}</span><span class="row-text"><dt>What stays private</dt><dd>Who added what</dd></span><span class="row-end green">${icon('lock',16)}</span></div>
         </dl>
       </section>
-      <button class="btn confirm-btn" type="submit" ${busy ? 'disabled' : ''}>${busy === 'pay' ? 'Adding…' : icon('lock',19) + ' Add privately'}</button>
+      ${payPage.closed ? '' : `<button class="btn confirm-btn" type="submit" ${busy ? 'disabled' : ''}>${busy === 'pay' ? 'Adding…' : icon('lock',19) + ' Add privately'}</button>`}
       <button class="btn ghost" type="button" data-action="open-pay-create">Create your own payment</button>
       <p class="hint center">Demo settlement. No funds move.</p>
     </form></div></div>`;
@@ -1045,7 +1065,20 @@ document.addEventListener('click', async (e) => {
   }
   else if (action === 'refresh-pay') {
     const pay = (state.payments || []).find((x) => x.id === el.dataset.id);
-    if (pay) { try { const meta = await fetchPayment(pay.id, pay.key); pay.totalCents = meta.totalCents; pay.count = meta.count; saveState(); showToast('Payment updated.'); } catch { showToast('Could not refresh yet.'); } }
+    if (pay) { try { const meta = await fetchPayment(pay.id, pay.key); pay.totalCents = meta.totalCents; pay.count = meta.count; pay.closed = meta.closed; saveState(); showToast('Payment updated.'); } catch { showToast('Could not refresh yet.'); } }
+  }
+  else if (action === 'close-pay' || action === 'reopen-pay') {
+    const pay = (state.payments || []).find((x) => x.id === el.dataset.id);
+    if (pay) {
+      const closing = action === 'close-pay';
+      if (closing && !confirm('Close this circle payment? Nobody will be able to add to it.')) return;
+      try {
+        const res = await fetch(`${state.syncBase}/api/payments/${pay.id}/${closing ? 'close' : 'reopen'}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ownerHash: await sha256Hex(pay.key) }) });
+        if (!res.ok) throw new Error('failed');
+        pay.closed = closing; saveState();
+        showToast(closing ? 'Payment closed.' : 'Payment reopened.');
+      } catch { showToast('Could not update the payment yet.'); }
+    }
   }
   else if (action === 'export-data') downloadJson('yourcircle-backup.json', state);
   else if (action === 'reset-demo') {
@@ -1088,10 +1121,15 @@ document.addEventListener('submit', async (e) => {
     try {
       const key = await generateCircleKey();
       const encrypted = await encryptJson(key, { title, targetCents, creator: state.identity.name || 'A friend' });
-      const res = await fetch(`${state.syncBase}/api/payments`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(encrypted) });
+      let res, code;
+      for (let attempt = 0; attempt < 4; attempt++) {
+        code = shortCode();
+        res = await fetch(`${state.syncBase}/api/payments`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...encrypted, code, ownerHash: await sha256Hex(key) }) });
+        if (res.status !== 409) break;
+      }
       if (!res.ok) throw new Error('create failed');
       const { id } = await res.json();
-      const pay = { id, key, title, targetCents, totalCents: 0, count: 0, createdAt: new Date().toISOString() };
+      const pay = { id, key, code, title, targetCents, totalCents: 0, count: 0, createdAt: new Date().toISOString() };
       state.payments = [pay, ...(state.payments || [])];
       saveState(); payDraft = null; payCreated = { link: payLinkFor(pay), title };
     } catch { showToast('Could not create the payment. Check your connection.'); }
@@ -1108,7 +1146,7 @@ document.addEventListener('submit', async (e) => {
       const meta = await fetchPayment(payPage.id, payPage.key);
       payPage = { ...payPage, ...meta, loaded: true };
       const mine = (state.payments || []).find((x) => x.id === payPage.id);
-      if (mine) { mine.totalCents = meta.totalCents; mine.count = meta.count; saveState(); }
+      if (mine) { mine.totalCents = meta.totalCents; mine.count = meta.count; mine.closed = meta.closed; saveState(); }
       successMessage = `Added ${formatMoney(amountCents)} privately`;
     } catch { showToast('Could not add yet. Check your connection.'); }
     busy = ''; render();
