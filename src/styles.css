@@ -261,3 +261,27 @@ body{background:#fdfaff}
 .hero-top-actions{display:flex;gap:9px;align-items:center}
 .page-top{display:flex;justify-content:space-between;align-items:center;padding:4px 2px 14px}
 [data-theme="dark"] .pill-btn.lavender{color:var(--deep)}
+
+/* Payments */
+.pay-card{display:flex;align-items:center;gap:14px;background:var(--card);border:2px solid var(--border);border-radius:28px;padding:16px;box-shadow:0 14px 34px rgba(81,1,171,.09)}
+.pay-mascot{width:86px;height:auto;flex:none;animation:mascotBob 2.8s var(--spring) infinite}
+.pay-card-main{flex:1}.pay-card-main h2{font-size:24px;margin:0}.pay-card-main p{margin:2px 0 0;color:var(--muted);font-weight:800}
+.pay-create-btn{width:auto;padding:14px 18px}
+.pay-row{display:flex;align-items:center;gap:12px;background:var(--card);border:2px solid var(--border);border-radius:22px;padding:13px 15px;margin-top:11px}
+.pay-progress{width:100%}
+.composer-title{font-family:"Baloo 2";color:var(--deep);font-size:32px;text-align:center;margin:2px 0;text-transform:uppercase}
+[data-theme="dark"] .composer-title{color:#fff}
+
+/* Circle page: people as mascots, no names */
+.payment-circle{background:var(--card);border:2px solid var(--border);border-radius:30px;padding:20px;box-shadow:0 14px 34px rgba(81,1,171,.09)}
+.mascot-people{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:14px 4px 8px}
+.person-slot{position:relative;display:inline-block;animation:personPop .55s var(--spring) both;animation-delay:calc(var(--i)*90ms)}
+@keyframes personPop{from{opacity:0;transform:translateY(16px) scale(.7)}to{opacity:1;transform:none}}
+.person-mascot{width:82px;height:auto;animation:mascotBob 2.8s var(--spring) infinite}
+.person-slot:nth-child(2n) .person-mascot{animation-delay:.35s}
+.person-slot:nth-child(3n) .person-mascot{animation-delay:.7s}
+.person-check{position:absolute;right:2px;bottom:8px;width:24px;height:24px;border-radius:50%;background:#03c763;color:#fff;display:grid;place-items:center;border:2.5px solid #fff}
+.empty-people{flex-direction:column;align-items:center;text-align:center;color:var(--muted);font-weight:800}
+.person-mascot.waiting{opacity:.55;filter:saturate(.4)}
+.center-pill{margin:8px auto;width:fit-content}
+.payment-circle .hero-actions{margin-top:14px}

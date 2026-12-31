@@ -65,6 +65,32 @@ export default {
       return json({ accountId, token, expiresAt: expires });
     }
 
+
+    // Payment pots: ciphertext only. Title, target and every contribution
+    // amount are encrypted on-device with a key that travels in the link.
+    if (path === '/api/payments' && request.method === 'POST') {
+      if (!isCipher(body.ciphertext) || !isCipher(body.nonce)) return fail('encrypted payment required');
+      const id = crypto.randomUUID();
+      await env.DB.prepare('INSERT INTO payments (id, ciphertext, nonce) VALUES (?, ?, ?)')
+        .bind(id, body.ciphertext, body.nonce).run();
+      return json({ id });
+    }
+    const payMatch = path.match(/^\/api\/payments\/([0-9a-f-]{36})(\/contributions)?$/);
+    if (payMatch && request.method === 'GET' && !payMatch[2]) {
+      const row = await env.DB.prepare('SELECT ciphertext, nonce, created_at FROM payments WHERE id = ?').bind(payMatch[1]).first();
+      if (!row) return fail('payment not found', 404);
+      const contribs = await env.DB.prepare('SELECT ciphertext, nonce, created_at FROM payment_contributions WHERE payment_id = ? ORDER BY created_at').bind(payMatch[1]).all();
+      return json({ payment: row, contributions: contribs.results || [] });
+    }
+    if (payMatch && request.method === 'POST' && payMatch[2]) {
+      if (!isCipher(body.ciphertext) || !isCipher(body.nonce)) return fail('encrypted contribution required');
+      const row = await env.DB.prepare('SELECT id FROM payments WHERE id = ?').bind(payMatch[1]).first();
+      if (!row) return fail('payment not found', 404);
+      await env.DB.prepare('INSERT INTO payment_contributions (id, payment_id, ciphertext, nonce) VALUES (?, ?, ?, ?)')
+        .bind(crypto.randomUUID(), payMatch[1], body.ciphertext, body.nonce).run();
+      return json({ ok: true });
+    }
+
     const accountId = await requireAccount(request, env);
     if (!accountId) return fail('unauthorized', 401);
 

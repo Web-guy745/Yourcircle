@@ -9,7 +9,7 @@ import {
   rotationSchedule,
   aggregateProgress,
 } from './lib/logic.js';
-import { makeCommitment, verifyCommitment, generateCircleKey, randomId, base64UrlEncode, base64UrlDecode } from './lib/crypto.js';
+import { makeCommitment, verifyCommitment, generateCircleKey, encryptJson, decryptJson, randomId, base64UrlEncode, base64UrlDecode } from './lib/crypto.js';
 import { createIdentity, createPasskeyIdentity, validatePayAddress } from './lib/anoma.js';
 import { syncCircleCloudflare, createCloudflareInvite } from './lib/cloudflareSync.js';
 
@@ -41,7 +41,7 @@ const KIND_ICON = { split: 'scissors', gift: 'gift', recurring: 'list', payout: 
 
 
 // Peek Crew mascot, exactly as the mock: dome body, closed happy eyes, gripping hand, burst marks
-const MASCOT_FILL = { orange: '#ff7e01', white: '#ffffff', green: '#03c763' };
+const MASCOT_FILL = { orange: '#ff7e01', white: '#ffffff', green: '#03c763', purple: '#8b3dff' };
 function mascot(color = 'orange', cls = '') {
   const fill = MASCOT_FILL[color] || MASCOT_FILL.orange;
   return `<svg class="mascot ${cls}" viewBox="0 0 180 130" aria-hidden="true">
@@ -140,6 +140,7 @@ function seedState() {
     ],
     activeCircleId: 'demo-sunday-table',
     circleKeys: {},
+    payments: [],
     syncBase: DEFAULT_SYNC_BASE,
   };
 }
@@ -153,6 +154,9 @@ let toast = '';
 let busy = '';
 let receiptChecks = {};
 let joinPayload = readJoinPayload();
+let payDraft = null; // create-payment sheet
+let payPage = null; // { id, key, title, targetCents, creator, totalCents, count, loaded }
+let payCreated = null; // { link, title }
 
 function loadState() {
   try {
@@ -344,6 +348,20 @@ function homeHtml() {
         </div>
         <div class="progress"><span style="width:50%"></span></div>
       </section>
+      <section class="section pay-home">
+        <div class="pay-card">
+          ${mascot('orange','pay-mascot')}
+          <div class="pay-card-main"><h2>Create a payment</h2><p>Send a link. They choose what to add.</p></div>
+          <button class="btn confirm-btn pay-create-btn" data-action="open-pay-create">${icon('payout',19)} Create</button>
+        </div>
+        ${(state.payments || []).map((pay) => `
+          <div class="pay-row">
+            <span class="row-disc green">${icon('gift',19)}</span>
+            <span class="row-text"><strong>${esc(pay.title)}</strong><small>${pay.count || 0} in · ${formatMoney(pay.totalCents || 0)}${pay.targetCents ? ' of ' + formatMoney(pay.targetCents) : ''}</small></span>
+            <button class="btn tiny" data-action="copy-pay-link" data-id="${pay.id}">Copy link</button>
+            <button class="btn tiny ghost" data-action="refresh-pay" data-id="${pay.id}">Refresh</button>
+          </div>`).join('')}
+      </section>
       <section class="section tour-row">
         <button class="btn primary" data-action="start-tour">${icon('play',18)} 60-second judge tour</button>
         <button class="btn secondary" data-action="nav" data-view="receipts">${icon('receipt',18)} Receipts</button>
@@ -441,6 +459,37 @@ function eventHtml(circle, event) {
     </article>`;
 }
 
+
+const MASCOT_COLORS = ['orange','white','green','purple'];
+function mascotPeople(count, total = 0) {
+  const slots = Math.max(count, 0);
+  if (!slots) return `<div class="mascot-people empty-people">${mascot('white','person-mascot waiting')}<p>Your people will appear here as mascots. No names.</p></div>`;
+  return `<div class="mascot-people" aria-label="${count} people in, shown as mascots with no names">
+    ${Array.from({length: slots}, (_, i) => `<span class="person-slot" style="--i:${i}">${mascot(MASCOT_COLORS[i % 4],'person-mascot')}<span class="person-check">${icon('check',13)}</span></span>`).join('')}
+  </div>`;
+}
+function paymentCircleHtml() {
+  const pay = (state.payments || [])[0];
+  if (!pay) return `<section class="section payment-circle">
+    <div class="section-head"><h2>Your payment circle</h2></div>
+    ${mascotPeople(0)}
+    <p class="hint center">Create a payment, send one shared link to your people, and each person who adds appears here as a mascot. No names, no amounts per person.</p>
+    <button class="btn confirm-btn" data-action="open-pay-create">${icon('payout',19)} Create a payment</button>
+  </section>`;
+  const pct = pay.targetCents ? Math.min(100, Math.round(((pay.totalCents||0)/pay.targetCents)*100)) : 0;
+  return `<section class="section payment-circle">
+    <div class="section-head"><h2>${esc(pay.title)}</h2><button class="btn tiny ghost" data-action="refresh-pay" data-id="${pay.id}">Refresh</button></div>
+    ${mascotPeople(pay.count || 0)}
+    <p class="people-pill center-pill">${icon('users',16)} ${pay.count || 0} in · ${formatMoney(pay.totalCents || 0)}${pay.targetCents ? ' of ' + formatMoney(pay.targetCents) : ''}</p>
+    ${pay.targetCents ? `<div class="progress pay-progress"><span style="width:${pct}%"></span></div>` : ''}
+    <div class="hero-actions">
+      <button class="btn confirm-btn" data-action="share-pay-created" data-id="${pay.id}">${icon('gift',19)} Send shared link</button>
+      <button class="btn secondary" data-action="copy-pay-link" data-id="${pay.id}">Copy link</button>
+    </div>
+    <p class="hint center">One shared link for everyone. Each person chooses what to add.</p>
+  </section>`;
+}
+
 function circleHtml() {
   const circle = activeCircle();
   const debts = debtsFromEvents(circle.events);
@@ -450,7 +499,7 @@ function circleHtml() {
       <section class="circle-hero mock-circle-hero">${mascot('green','hero-mascot')}
         <div>
           
-          <h1>${esc(circle.name)}</h1>
+          <h1>Circle</h1>
           <p class="people-pill">${icon('users',16)} ${circle.members.length} people · private</p>
         </div>
         <div class="hero-actions">
@@ -459,7 +508,9 @@ function circleHtml() {
         </div>
       </section>
 
-      <section class="section">
+      
+      ${paymentCircleHtml()}
+<section class="section">
         <div class="section-head"><h2>Do something together</h2></div>
         <div class="action-grid">
           ${Object.entries(ACTION_META).map(([kind, meta]) => `
@@ -733,10 +784,83 @@ function joinHtml() {
   </div></div>`;
 }
 
+
+// ---------- Payments: create, send, they choose the amount ----------
+function payLinkFor(pay) {
+  const encoded = base64UrlEncode(new TextEncoder().encode(JSON.stringify({ id: pay.id, key: pay.key })));
+  return `${location.origin}${location.pathname}#pay=${encoded}`;
+}
+async function fetchPayment(id, key) {
+  const res = await fetch(`${state.syncBase}/api/payments/${id}`);
+  if (!res.ok) throw new Error('Payment not found.');
+  const data = await res.json();
+  const meta = await decryptJson(key, data.payment.ciphertext, data.payment.nonce);
+  let totalCents = 0;
+  for (const c of data.contributions) {
+    try { const item = await decryptJson(key, c.ciphertext, c.nonce); totalCents += item.amountCents || 0; } catch { /* skip unreadable */ }
+  }
+  return { ...meta, totalCents, count: data.contributions.length };
+}
+async function loadPayPage() {
+  const match = location.hash.match(/#pay=([A-Za-z0-9_-]+)/);
+  if (!match) return;
+  try {
+    const { id, key } = JSON.parse(new TextDecoder().decode(base64UrlDecode(match[1])));
+    payPage = { id, key, loaded: false };
+    render();
+    const meta = await fetchPayment(id, key);
+    payPage = { id, key, ...meta, loaded: true };
+  } catch { payPage = { error: 'This payment link could not be opened.' }; }
+  render();
+}
+function payHtml() {
+  if (payCreated) return `<div class="modal-backdrop"><div class="modal composer-modal" role="dialog" aria-label="Payment created">
+    <div class="composer-form">${peekCrew('small-crew')}
+      <h2 class="page-title">Payment ready</h2>
+      <p class="hint center">Send this link to your people. Each person chooses what to add.</p>
+      <input readonly value="${esc(payCreated.link)}" aria-label="Payment link" onclick="this.select()" />
+      <button class="btn confirm-btn" data-action="share-pay-link">${icon('gift',19)} Send payment link</button>
+      <button class="btn secondary" data-action="close-pay-created">Done</button>
+    </div></div></div>`;
+  if (payDraft) return `<div class="modal-backdrop" data-action="close-pay-backdrop"><div class="modal composer-modal" role="dialog" aria-label="Create a payment">
+    <div class="composer-top"><span class="composer-brand">Y<b>O</b>URCIRCLE</span>
+    <button class="close-btn" data-action="close-pay-create" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+    <form data-form="create-payment" class="composer-form">
+      ${mascot('orange','composer-mascot')}
+      <input class="composer-title-input" name="title" placeholder="Birthday gift" aria-label="Payment title" required />
+      <label class="composer-amount-wrap"><span>$</span><input class="composer-amount-input" name="target" placeholder="0" inputmode="decimal" aria-label="Target amount, optional" /></label>
+      <p class="hint center">Target is optional. They choose what to add.</p>
+      <button class="btn confirm-btn" type="submit" ${busy ? 'disabled' : ''}>${busy === 'pay' ? 'Creating…' : icon('payout',19) + ' Create payment link'}</button>
+    </form></div></div>`;
+  if (!payPage) return '';
+  if (payPage.error) return `<div class="modal-backdrop"><div class="modal composer-modal"><div class="composer-form">${mascot('white','composer-mascot')}<h2 class="page-title">Hmm</h2><p class="hint center">${esc(payPage.error)}</p><button class="btn secondary" data-action="close-pay-page">Go home</button></div></div></div>`;
+  const pct = payPage.targetCents ? Math.min(100, Math.round(((payPage.totalCents || 0) / payPage.targetCents) * 100)) : 0;
+  return `<div class="modal-backdrop"><div class="modal composer-modal" role="dialog" aria-label="Add to payment">
+    <div class="composer-top"><span class="composer-brand">Y<b>O</b>URCIRCLE</span>${themeToggle()}</div>
+    <form data-form="add-to-payment" class="composer-form">
+      ${mascot('green','composer-mascot')}
+      <h2 class="composer-title">${esc((payPage.title || 'Payment').toUpperCase())}</h2>
+      <p class="hint center">${payPage.creator ? esc(payPage.creator) + ' started this. ' : ''}Add whatever you like.</p>
+      ${payPage.loaded ? `<p class="people-pill">${icon('users',16)} ${payPage.count} in · ${formatMoney(payPage.totalCents || 0)}${payPage.targetCents ? ' of ' + formatMoney(payPage.targetCents) : ''}</p>
+      ${payPage.targetCents ? `<div class="progress pay-progress"><span style="width:${pct}%"></span></div>` : ''}${mascotPeople(payPage.count || 0)}` : '<p class="hint center">Loading…</p>'}
+      <label class="composer-amount-wrap"><span>$</span><input class="composer-amount-input" name="amount" placeholder="25" inputmode="decimal" aria-label="Your amount" required /></label>
+      <section class="mirror simple-mirror" aria-label="Privacy Mirror">
+        <div class="mirror-head"><p class="eyebrow mirror-eyebrow">${icon('eye',20)} Privacy Mirror</p><span class="private-pill">${icon('lock',14)} Private</span></div>
+        <dl class="mirror-rows">
+          <div class="mirror-row"><span class="row-disc orange">${icon('eye',19)}</span><span class="row-text"><dt>What others see</dt><dd>A private payment</dd></span><span class="row-end orange">${icon('check',16)}</span></div>
+          <div class="mirror-row"><span class="row-disc green">${icon('shield',19)}</span><span class="row-text"><dt>What stays private</dt><dd>Who added what</dd></span><span class="row-end green">${icon('lock',16)}</span></div>
+        </dl>
+      </section>
+      <button class="btn confirm-btn" type="submit" ${busy ? 'disabled' : ''}>${busy === 'pay' ? 'Adding…' : icon('lock',19) + ' Add privately'}</button>
+      <button class="btn ghost" type="button" data-action="open-pay-create">Create your own payment</button>
+      <p class="hint center">Demo settlement. No funds move.</p>
+    </form></div></div>`;
+}
+
 // ---------- Render ----------
 function render() {
   const pages = { home: homeHtml, circle: circleHtml, identity: identityHtml, receipts: receiptsHtml, settings: settingsHtml };
-  app.innerHTML = `${loaderHtml()}${headerHtml()}${joinHtml()}${(pages[view] || homeHtml)()}${composerHtml()}${createHtml()}${tourHtml()}${successHtml()}${toast ? `<div class="toast" role="status">${esc(toast)}</div>` : ''}`;
+  app.innerHTML = `${loaderHtml()}${headerHtml()}${joinHtml()}${(pages[view] || homeHtml)()}${composerHtml()}${createHtml()}${payHtml()}${tourHtml()}${successHtml()}${toast ? `<div class="toast" role="status">${esc(toast)}</div>` : ''}`;
 }
 
 // ---------- Helpers ----------
@@ -901,6 +1025,28 @@ document.addEventListener('click', async (e) => {
       fields: event.commitmentFields, salt: event.commitmentSalt, commitment: event.commitment,
     });
   }
+  else if (action === 'open-pay-create') { payDraft = {}; payPage = null; history.replaceState(null, '', location.pathname); render(); }
+  else if (action === 'close-pay-create' || (action === 'close-pay-backdrop' && e.target === el)) { payDraft = null; render(); }
+  else if (action === 'close-pay-created') { payCreated = null; view = 'circle'; render(); }
+  else if (action === 'close-pay-page') { payPage = null; history.replaceState(null, '', location.pathname); render(); }
+  else if (action === 'share-pay-link') {
+    if (navigator.share) { try { await navigator.share({ title: 'YOURCIRCLE', text: 'Add what you like, privately.', url: payCreated.link }); } catch { /* cancelled */ } }
+    else copyText(payCreated.link, 'Payment link copied. Send it to your people.');
+  }
+  else if (action === 'share-pay-created') {
+    const pay = (state.payments || []).find((x) => x.id === el.dataset.id);
+    if (pay) { const link = payLinkFor(pay);
+      if (navigator.share) { try { await navigator.share({ title: 'YOURCIRCLE', text: 'Add what you like, privately.', url: link }); } catch { /* cancelled */ } }
+      else copyText(link, 'Shared link copied. Send it to your people.'); }
+  }
+  else if (action === 'copy-pay-link') {
+    const pay = (state.payments || []).find((x) => x.id === el.dataset.id);
+    if (pay) copyText(payLinkFor(pay), 'Payment link copied. Send it to your people.');
+  }
+  else if (action === 'refresh-pay') {
+    const pay = (state.payments || []).find((x) => x.id === el.dataset.id);
+    if (pay) { try { const meta = await fetchPayment(pay.id, pay.key); pay.totalCents = meta.totalCents; pay.count = meta.count; saveState(); showToast('Payment updated.'); } catch { showToast('Could not refresh yet.'); } }
+  }
   else if (action === 'export-data') downloadJson('yourcircle-backup.json', state);
   else if (action === 'reset-demo') {
     const theme = document.documentElement.dataset.theme;
@@ -935,7 +1081,39 @@ document.addEventListener('submit', async (e) => {
   e.preventDefault();
   const data = new FormData(form);
   const circle = activeCircle();
-  if (form.dataset.form === 'composer') await confirmComposer();
+  if (form.dataset.form === 'create-payment') {
+    const title = String(data.get('title') || '').trim() || 'Payment';
+    const targetCents = parseMoneyToCents(data.get('target') || '') || 0;
+    busy = 'pay'; render();
+    try {
+      const key = await generateCircleKey();
+      const encrypted = await encryptJson(key, { title, targetCents, creator: state.identity.name || 'A friend' });
+      const res = await fetch(`${state.syncBase}/api/payments`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(encrypted) });
+      if (!res.ok) throw new Error('create failed');
+      const { id } = await res.json();
+      const pay = { id, key, title, targetCents, totalCents: 0, count: 0, createdAt: new Date().toISOString() };
+      state.payments = [pay, ...(state.payments || [])];
+      saveState(); payDraft = null; payCreated = { link: payLinkFor(pay), title };
+    } catch { showToast('Could not create the payment. Check your connection.'); }
+    busy = ''; render();
+  }
+  else if (form.dataset.form === 'add-to-payment') {
+    const amountCents = parseMoneyToCents(data.get('amount') || '');
+    if (!amountCents) { showToast('Enter an amount above $0.'); return; }
+    busy = 'pay'; render();
+    try {
+      const encrypted = await encryptJson(payPage.key, { amountCents, at: new Date().toISOString() });
+      const res = await fetch(`${state.syncBase}/api/payments/${payPage.id}/contributions`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(encrypted) });
+      if (!res.ok) throw new Error('add failed');
+      const meta = await fetchPayment(payPage.id, payPage.key);
+      payPage = { ...payPage, ...meta, loaded: true };
+      const mine = (state.payments || []).find((x) => x.id === payPage.id);
+      if (mine) { mine.totalCents = meta.totalCents; mine.count = meta.count; saveState(); }
+      successMessage = `Added ${formatMoney(amountCents)} privately`;
+    } catch { showToast('Could not add yet. Check your connection.'); }
+    busy = ''; render();
+  }
+  else if (form.dataset.form === 'composer') await confirmComposer();
   else if (form.dataset.form === 'create-circle') {
     const template = TEMPLATES.find((t) => t.id === createDraft.template) || TEMPLATES[0];
     const yourName = String(data.get('yourName') || '').trim();
@@ -992,3 +1170,5 @@ document.addEventListener('input', (e) => {
 });
 
 render();
+if (new URLSearchParams(location.search).get('paydemo')) { state.payments = [{ id: 'demo', key: 'demo', title: 'Birthday gift', targetCents: 20000, totalCents: 12500, count: 5 }]; view = 'circle'; render(); }
+loadPayPage();

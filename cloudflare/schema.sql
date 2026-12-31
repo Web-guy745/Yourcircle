@@ -48,3 +48,17 @@ CREATE TABLE IF NOT EXISTS encrypted_events (
 );
 CREATE INDEX IF NOT EXISTS idx_events_circle ON encrypted_events(circle_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_members_account ON circle_members(account_id);
+
+CREATE TABLE IF NOT EXISTS payments (
+  id TEXT PRIMARY KEY,
+  ciphertext TEXT NOT NULL,
+  nonce TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS payment_contributions (
+  id TEXT PRIMARY KEY,
+  payment_id TEXT NOT NULL REFERENCES payments(id),
+  ciphertext TEXT NOT NULL,
+  nonce TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
